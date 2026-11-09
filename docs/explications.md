@@ -312,3 +312,24 @@ fichier, jamais le vrai `configs/params.yaml`), et test réel de `make pipeline`
 **Statut :** fait, logique vérifiée par simulation réelle (pas par simple lecture du YAML) ;
 l'exécution GitHub Actions elle-même reste à confirmer au premier push (limite de cet
 environnement, pas du code).
+
+## Étape 10 — Traçabilité (logs, rapports, data card)
+
+**Ce qu'on a fait :** `docs/DATA_CARD.md` rassemble tout ce qu'on sait sur les données
+(sources, licences à vérifier, volumes réels, biais connus — NDVI simulé, bug de perte de clé
+corrigé, quasi-doublons, corrélations quasi nulles) ; les rapports `reports/*.json` (étape 1)
+et les logs structurés `logs/*.log` (un fichier par étape) complètent cette traçabilité.
+
+**Un vrai bug trouvé en vérifiant que les logs étaient bien "un fichier par étape" (pas
+juste en le supposant) :** tous les modules appelaient `get_logger(__name__, params)`. Or
+quand un module est lancé via `python -m src.xxx` (notre cas dans `dvc.yaml`), `__name__`
+vaut toujours `"__main__"` à l'exécution — **toutes les étapes écrivaient donc dans le même
+fichier `logs/__main__.log`**, écrasant/mélangeant les logs des unes et des autres au lieu
+d'avoir un fichier distinct par étape comme annoncé. Repéré en inspectant simplement le
+contenu de `logs/` après un run complet (un seul fichier au lieu de 7). Corrigé en utilisant
+la constante `STAGE` déjà définie dans chaque module plutôt que `__name__` ; on a relancé le
+pipeline et vérifié que `logs/` contient bien un fichier par étape
+(`ingest_yield.log`, `ingest_weather.log`, `ingest_ndvi.log`, `validate_raw.log`,
+`clean_yield.log`, `align.log`, `split.log`).
+
+**Statut :** fait et vérifié (contenu réel de `logs/` inspecté avant et après le correctif).

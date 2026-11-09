@@ -38,7 +38,7 @@ def _validate_one(df: pd.DataFrame, schema, name: str, logger) -> list[str]:
 
 def run(config_path: str = "configs/params.yaml") -> None:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     df_yield = pd.read_csv(params["paths"]["yield_csv"])
     df_weather = pd.read_csv(params["paths"]["weather_csv"])

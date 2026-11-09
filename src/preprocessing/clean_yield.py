@@ -81,7 +81,7 @@ def clean_yield(df: pd.DataFrame, params: dict, logger) -> tuple[pd.DataFrame, d
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     df = pd.read_csv(params["paths"]["yield_csv"])
     df_clean, stats = clean_yield(df, params, logger)

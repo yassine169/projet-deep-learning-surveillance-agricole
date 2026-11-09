@@ -68,7 +68,7 @@ def align_modalities(
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     df_yield = pd.read_csv(Path(params["paths"]["interim_dir"]) / "yield_clean.csv")
 

@@ -105,7 +105,7 @@ def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, log
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     years = get_years(params)
     countries = params["countries"]

@@ -161,7 +161,7 @@ def collect_real_ndvi(params: dict, logger) -> pd.DataFrame:
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     source = params["ndvi"]["source"]
     if source == "real":

@@ -69,7 +69,7 @@ def compute_normalization_stats(train_df: pd.DataFrame, columns: list[str]) -> d
 
 def run(config_path: str = "configs/params.yaml") -> dict[str, pd.DataFrame]:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     df = pd.read_csv(Path(params["paths"]["merged_csv"]))
     n_in = len(df)

@@ -27,7 +27,7 @@ STAGE = "ingest_yield"
 
 def ensure_yield_csv(params: dict) -> Path:
     """Garantit la presence du CSV Kaggle ; tente un telechargement si absent."""
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
     csv_path = Path(params["paths"]["yield_csv"])
 
     if csv_path.exists():
@@ -89,7 +89,7 @@ def check_country_coverage(df: pd.DataFrame, params: dict, logger) -> dict:
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     params = load_params(config_path)
-    logger = get_logger(__name__, params)
+    logger = get_logger(STAGE, params)
 
     csv_path = ensure_yield_csv(params)
     df = pd.read_csv(csv_path)
