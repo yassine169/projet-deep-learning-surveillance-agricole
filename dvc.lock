@@ -414,11 +414,11 @@ stages:
       size: 1537133
     - path: src
       hash: md5
-      md5: 4ed151f685f2c97f4a6ea021017f30a5.dir
-      size: 79057
-      nfiles: 37
+      md5: 4a9f217b287d9f1011e2c65eef331d7f.dir
+      size: 91459
+      nfiles: 40
     - path: tests
       hash: md5
-      md5: e7fa50a274f37c017f3f113d9248ab5b.dir
-      size: 45937
-      nfiles: 17
+      md5: 6f5cf44c0e23f7e560d4ba8435f6145c.dir
+      size: 54995
+      nfiles: 19

@@ -1,6 +1,10 @@
 # Dependances directes du pipeline, versions figees pour la reproductibilite.
 # Installation : python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
 #
+# --extra-index-url ajoute (sans le remplacer) l'index CPU officiel de PyTorch,
+# uniquement utilise pour resoudre "torch" plus bas (roues CPU, plus legeres
+# que les roues CUDA par defaut - pas de GPU garanti sur ce projet etudiant).
+--extra-index-url https://download.pytorch.org/whl/cpu
 # IMPORTANT (specifique a cette machine Windows avec "Controle intelligent des
 # applications" / Smart App Control actif) : pydantic/pydantic-core et rasterio
 # sont volontairement figes a des versions un peu anciennes (2.6.4/2.16.3 et
@@ -59,5 +63,7 @@ planetary-computer==1.0.0
 rasterio==1.3.11
 pillow==12.3.0
 
-# --- Prototype de fusion multimodale (Partie B.4, installe a l'etape dediee) ---
-# torch==2.12.0  # installe separement (gros telechargement), voir docs/explications.md etape 17
+# --- Prototype de fusion multimodale (Partie B.4) ---
+# CPU uniquement (pas de GPU garanti sur ce projet etudiant) :
+# pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1

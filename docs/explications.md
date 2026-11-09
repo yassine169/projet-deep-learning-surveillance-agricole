@@ -455,3 +455,26 @@ le modèle apprenne à peu peser le NDVI tant qu'il reste simulé, et un schéma
 
 **Statut :** fait. Les chiffres cités (η², corrélations) ont été recalculés et vérifiés
 directement sur `data/interim/merged.csv`, pas extrapolés.
+
+## Étape 17 — Bonus B.4 : prototype PyTorch du module de fusion
+
+**Ce qu'on a fait :** `src/fusion/fusion_module.py` implémente exactement l'architecture
+décrite en B.3 (embeddings crop/country, encodeurs météo/NDVI, modulation FiLM, porte GMU,
+tête de prédiction) en PyTorch. `torch` (CPU uniquement, pas de GPU garanti) a été ajouté à
+`requirements.txt` via `--extra-index-url` vers l'index CPU officiel de PyTorch (testé par un
+vrai `pip install --dry-run` dans un environnement vierge avant de l'ajouter définitivement).
+Une vraie passe avant est exécutée sur un vrai batch de 32 lignes tirées de
+`data/processed/train.csv` (pas des données inventées).
+
+**Un vrai bug de test trouvé en le lançant plusieurs fois (pas en l'écrivant une seule
+fois)** : le test qui vérifie qu'un masque de modalité manquante change bien la prédiction
+utilisait `torch.allclose()`. Avec des poids encore aléatoires (modèle non entraîné), l'effet
+du masque sur la sortie peut être numériquement minuscule par rapport à l'amplitude (elle
+aussi arbitraire) des sorties non entraînées — et tombait parfois dans la tolérance par
+défaut d'`allclose`, faisant échouer le test **alors que le masque fonctionnait bel et bien**.
+Corrigé en utilisant `torch.equal()` (égalité exacte) : la vraie question posée par ce test
+est "le masque a-t-il eu un effet", pas "un effet de grande ampleur". Relancé 5 fois de
+suite pour confirmer que ce n'était plus un hasard.
+
+**Statut :** fait et vérifié (4/4 tests passent, de façon stable sur plusieurs exécutions ;
+passe avant réelle confirmée : forme `(32,)`, aucun NaN).
