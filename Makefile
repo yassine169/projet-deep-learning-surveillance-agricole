@@ -22,8 +22,10 @@ lint:
 quality-report:
 	$(VENV_PY) scripts/build_quality_report.py
 
+## Exemple concret : derive du NDVI entre le notebook Tache 2 original
+## (bug "cle USA perdue" non corrige) et le pipeline actuel.
 drift:
-	$(VENV_PY) scripts/detect_drift.py
+	$(VENV_PY) scripts/detect_drift.py --before "git:a724699:data_clean/dataset_final_projet7.csv" --after data/interim/merged.csv
 
 docker-build:
 	docker build -t projet7-pipeline .

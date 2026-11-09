@@ -390,3 +390,34 @@ preuve que ce n'est pas qu'un prototype théorique.
 **Statut :** fait et vérifié (image construite et exécutée réellement, pas seulement
 `Dockerfile` écrit). Bonus collatéral : l'environnement local `.venv` est maintenant plus
 sain qu'avant (plus de conflit de dépendances caché).
+
+## Étape 13 (suite) — Bonus : rapport qualité HTML, détection de dérive, dashboard
+
+**Rapport qualité HTML** (`scripts/build_quality_report.py`, `make quality-report`) : lit
+tous les `reports/*.json`, génère 4 graphiques (distribution rendement, NDVI, comparaison
+météo Kaggle/NASA, cultures par pays) et une page HTML avec tableau des taux de rejet par
+étape + couverture de l'alignement. Un commentaire a été ajouté sous le tableau pour éviter
+une fausse alerte : les forts "taux de rejet" de `clean_yield`/`align` ne sont pas des
+anomalies, ce sont des filtrages volontaires (pays configurés, années communes).
+
+**Détection de dérive** (`scripts/detect_drift.py`, `make drift`) : test de
+Kolmogorov-Smirnov par variable continue + écart de proportion par variable catégorielle,
+entre deux versions d'un dataset (fichier local ou `git:<rev>:<chemin>` pour une version
+historique). **Exemple réel et parlant** : comparé le tout premier commit (`data_clean/
+dataset_final_projet7.csv`, sortie brute du notebook Tâche 2, bug "clé USA perdue" inclus) au
+`data/interim/merged.csv` actuel. Résultat : **toutes les variables météo/rendement restent
+parfaitement stables (p=1.0)**, sauf **`ndvi_mean` où une dérive est bien détectée
+(p=0.0000)** — exactement la trace numérique du bug corrigé à l'étape 2 (le tirage aléatoire
+partagé qui faisait "fuiter" les valeurs de l'ancien pays USA vers la Tunisie). C'est une
+preuve concrète, pas un exemple inventé, que l'outil détecte une vraie dérive.
+
+**Dashboard Streamlit** (`app/dashboard.py`, `make dashboard`) : lecture seule — affiche les
+volumes/taux de rejet par étape, la couverture de l'alignement, un bouton pour relancer
+`pytest` et voir le résultat en direct, le dernier rapport de dérive, et `docs/DATA_CARD.md`.
+Aucun formulaire de saisie : impossible d'ajouter/modifier des données depuis le dashboard.
+Démarré réellement en mode headless sur un port de test, vérifié HTTP 200 sans erreur dans
+les logs, puis arrêté.
+
+**Statut :** fait et vérifié pour les 3 (rapport HTML généré avec vraies figures ; dérive
+NDVI réellement détectée sur un exemple historique réel ; dashboard réellement démarré et
+répondant).

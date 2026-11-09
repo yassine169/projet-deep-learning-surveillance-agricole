@@ -1,0 +1,70 @@
+{
+  "before": "git:a724699:data_clean/dataset_final_projet7.csv",
+  "after": "data/interim/merged.csv",
+  "numeric": {
+    "yield_hg_ha": {
+      "ks_statistic": 0.0,
+      "p_value": 1.0,
+      "drift_detected": false,
+      "mean_before": 93390.4604,
+      "mean_after": 93390.4604
+    },
+    "rainfall_mm_kaggle": {
+      "ks_statistic": 0.0,
+      "p_value": 1.0,
+      "drift_detected": false,
+      "mean_before": 1293.1345,
+      "mean_after": 1293.1345
+    },
+    "pesticides_tonnes": {
+      "ks_statistic": 0.0,
+      "p_value": 1.0,
+      "drift_detected": false,
+      "mean_before": 140900.4581,
+      "mean_after": 140900.4581
+    },
+    "avg_temp_kaggle": {
+      "ks_statistic": 0.0,
+      "p_value": 1.0,
+      "drift_detected": false,
+      "mean_before": 24.8523,
+      "mean_after": 24.8523
+    },
+    "avg_temp_nasa": {
+      "ks_statistic": 0.0021,
+      "p_value": 1.0,
+      "drift_detected": false,
+      "mean_before": 25.3817,
+      "mean_after": 25.3817
+    },
+    "rainfall_mm_nasa": {
+      "ks_statistic": 0.0,
+      "p_value": 1.0,
+      "drift_detected": false,
+      "mean_before": 1482.6791,
+      "mean_after": 1482.6791
+    },
+    "ndvi_mean": {
+      "ks_statistic": 0.4282,
+      "p_value": 0.0,
+      "drift_detected": true,
+      "mean_before": 0.542,
+      "mean_after": 0.5675
+    }
+  },
+  "categorical": {
+    "country": {
+      "max_proportion_diff": 0.0,
+      "drift_detected": false,
+      "new_categories": [],
+      "removed_categories": []
+    },
+    "crop": {
+      "max_proportion_diff": 0.0,
+      "drift_detected": false,
+      "new_categories": [],
+      "removed_categories": []
+    }
+  },
+  "any_drift_detected": true
+}
