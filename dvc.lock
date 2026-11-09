@@ -1,7 +1,7 @@
 schema: '2.0'
 stages:
   ingest_yield:
-    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_yield
+    cmd: python -m src.ingestion.ingest_yield
     deps:
     - path: data/raw/yield_df.csv
       hash: md5
@@ -9,8 +9,8 @@ stages:
       size: 1537133
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     - path: src/ingestion/ingest_yield.py
       hash: md5
@@ -41,12 +41,12 @@ stages:
       md5: ccc74573553af16a9ad9e5c49b4d4a0b
       size: 267
   ingest_weather:
-    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_weather
+    cmd: python -m src.ingestion.ingest_weather
     deps:
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     - path: src/ingestion/ingest_weather.py
       hash: md5
@@ -100,12 +100,12 @@ stages:
       md5: 5aee37f88f092d0285d1ecd901abc384
       size: 276
   ingest_ndvi:
-    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_ndvi
+    cmd: python -m src.ingestion.ingest_ndvi
     deps:
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     - path: src/ingestion/ingest_ndvi.py
       hash: md5
@@ -171,7 +171,7 @@ stages:
       md5: f6cafe7e049d4d5ab5724a724dc9596b
       size: 113
   validate_raw:
-    cmd: .venv\Scripts\python.exe -m src.validation.validate_raw
+    cmd: python -m src.validation.validate_raw
     deps:
     - path: data/raw/ndvi_simulated.csv
       hash: md5
@@ -187,8 +187,8 @@ stages:
       size: 1537133
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     - path: src/validation
       hash: md5
@@ -228,7 +228,7 @@ stages:
       md5: 00654004ffd9819468ba7de54f62e4d1
       size: 133
   clean_yield:
-    cmd: .venv\Scripts\python.exe -m src.preprocessing.clean_yield
+    cmd: python -m src.preprocessing.clean_yield
     deps:
     - path: data/raw/yield_df.csv
       hash: md5
@@ -240,8 +240,8 @@ stages:
       size: 133
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     - path: src/preprocessing/clean_yield.py
       hash: md5
@@ -285,7 +285,7 @@ stages:
       md5: bc7878d360a1052a6598521af0fa98a8
       size: 158
   align:
-    cmd: .venv\Scripts\python.exe -m src.alignment.align
+    cmd: python -m src.alignment.align
     deps:
     - path: data/interim/yield_clean.csv
       hash: md5
@@ -305,8 +305,8 @@ stages:
       size: 3572
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     params:
       configs/params.yaml:
@@ -323,7 +323,7 @@ stages:
       md5: f77195390ecd6f972a0007adde910aa8
       size: 1979
   split:
-    cmd: .venv\Scripts\python.exe -m src.preprocessing.split
+    cmd: python -m src.preprocessing.split
     deps:
     - path: data/interim/merged.csv
       hash: md5
@@ -331,8 +331,8 @@ stages:
       size: 122803
     - path: src/common
       hash: md5
-      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
-      size: 10146
+      md5: c66e662bfb575f02989cb3e1d8110a3a.dir
+      size: 10148
       nfiles: 10
     - path: src/preprocessing/split.py
       hash: md5
@@ -378,7 +378,7 @@ stages:
       md5: fbc8f69bda358435701ce4480fa1d0c4
       size: 277
   test:
-    cmd: .venv\Scripts\python.exe -m pytest -q
+    cmd: python -m pytest -q
     deps:
     - path: data/interim/merged.csv
       hash: md5
@@ -414,11 +414,11 @@ stages:
       size: 1537133
     - path: src
       hash: md5
-      md5: 6a81a17bf621044906769d8c974e2c31.dir
-      size: 77396
+      md5: 79832941786f853094c6eff4017cec14.dir
+      size: 77398
       nfiles: 37
     - path: tests
       hash: md5
-      md5: 1004da0910419ea6849a97d311fc18b1.dir
-      size: 44981
-      nfiles: 16
+      md5: e7fa50a274f37c017f3f113d9248ab5b.dir
+      size: 45937
+      nfiles: 17

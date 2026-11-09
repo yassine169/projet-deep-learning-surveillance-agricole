@@ -56,3 +56,14 @@ chaque paquet, pas supposé) :
 Ces versions sont figées dans `requirements.txt` avec ce commentaire explicatif, pour que
 quiconque re-déploie ce projet sur une machine similaire comprenne immédiatement pourquoi
 ces pins existent plutôt que de re-découvrir le problème à froid.
+
+**Deuxième manifestation du même blocage, rencontrée à l'étape 8 (orchestration) :** les
+scripts `.exe` auto-générés par `pip` pour les commandes en ligne de commande (`dvc.exe`,
+potentiellement `pytest.exe`/`ruff.exe`) sont eux aussi bloqués par Smart App Control (même
+diagnostic : stub non signé, pas encore réputé). Conséquence pratique : **ce projet
+n'invoque jamais ces commandes directement** (`dvc ...`, `pytest ...`) mais toujours via
+`python -m dvc ...` / `python -m pytest ...` — `python.exe` lui-même passe sans problème
+Smart App Control (il est utilisé depuis le début), donc cette forme d'invocation contourne
+le blocage sans désactiver aucune protection. C'est pour cette raison que `Makefile`
+(`make pipeline`) et `dvc.yaml` (chaque `cmd:` de stage) utilisent systématiquement la forme
+`python -m <module>`, jamais le nom de commande nu.

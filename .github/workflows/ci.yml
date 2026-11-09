@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  schedule:
+    # Execution planifiee hebdomadaire sur l'echantillon reduit (bonus
+    # "exécution planifiée de la collecte", voir docs/explications.md etape 13).
+    # Ne fait QUE la collecte meteo/NDVI (gratuites, sans identifiants) sur
+    # un petit echantillon - jamais de gros volume reseau en CI.
+    - cron: "0 6 * * 1"  # tous les lundis a 06:00 UTC
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Installer les dependances
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Lint (ruff)
+        run: .venv/bin/python -m ruff check src tests scripts
+
+      - name: Configurer l'echantillon reduit pour la CI
+        # La CI ne doit jamais faire de grosse collecte reseau ni dependre
+        # d'identifiants Kaggle : on bascule sample=true (annees 2012-2013
+        # seulement pour la meteo/NDVI, appels API publics et rapides) et on
+        # utilise un petit CSV de rendement de test (16 lignes, extrait reel
+        # mais reduit) a la place du Kaggle complet (1.5 Mo, nécessite un
+        # compte). Ce fichier n'est modifie que dans ce checkout ephemere,
+        # jamais commite.
+        run: |
+          .venv/bin/python -c "
+          import yaml
+          with open('configs/params.yaml') as f:
+              p = yaml.safe_load(f)
+          p['sample'] = True
+          with open('configs/params.yaml', 'w') as f:
+              yaml.safe_dump(p, f, sort_keys=False, allow_unicode=True)
+          "
+          mkdir -p data/raw
+          cp tests/fixtures/yield_sample.csv data/raw/yield_df.csv
+
+      - name: Executer le pipeline complet (dvc repro) sur l'echantillon
+        # dvc.yaml appelle "python" nu (portable Windows/Linux) : on active le
+        # venv pour que "python" resolve vers l'interpreteur du projet.
+        run: |
+          source .venv/bin/activate
+          dvc repro --force
+
+      - name: Verifier qu'une seconde execution ne rejoue rien (idempotence)
+        run: |
+          source .venv/bin/activate
+          dvc status
+
+      - name: Publier les rapports de qualite generes
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-reports
+          path: reports/

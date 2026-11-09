@@ -269,3 +269,46 @@ théorie) :**
 
 **Statut :** fait et vérifié (pipeline complet, idempotent, et sélectif confirmés par
 exécution réelle, pas par lecture du code).
+
+## Étape 9 — Intégration continue (GitHub Actions)
+
+**Ce qu'on a fait :** `.github/workflows/ci.yml` installe les dépendances, lance `ruff`, puis
+exécute **tout le pipeline** (`dvc repro`) sur un échantillon réduit, et vérifie l'idempotence
+avec `dvc status`. On déclenche aussi la CI sur un planning hebdomadaire (`schedule: cron`,
+bonus "exécution planifiée").
+
+**Un vrai problème de portabilité découvert en testant le `Makefile` (pas juste en
+l'écrivant) :** nos commandes `dvc.yaml` étaient codées en dur avec le chemin Windows
+`.venv\Scripts\python.exe` — ça ne tourne évidemment pas sur les runners GitHub Actions
+(Ubuntu). Corrigé en utilisant `python` nu dans `dvc.yaml`, avec activation du `venv` juste
+avant (`make pipeline` et la CI font `source .venv/.../activate` avant `dvc repro`) : `python`
+résout alors correctement vers l'interpréteur du `venv`, sur les deux systèmes.
+
+**Un deuxième blocage Smart App Control découvert au passage** : en testant `make pipeline`
+avec `dvc` appelé directement (`dvc repro`), Windows a bloqué l'exécutable auto-généré
+`dvc.exe` ("Permission denied", même cause que pour `pydantic-core`/`rasterio` à l'étape 1 —
+confirmé par le même type de blocage). `python.exe`, lui, n'a jamais posé de problème.
+Corrigé en appelant systématiquement `python -m dvc ...` plutôt que `dvc ...` directement
+(voir `docs/justification_outils.md`) — ça règle le problème sur cette machine ET reste
+valide sous Linux (CI), donc une seule solution pour les deux cas.
+
+**La CI n'a pas d'identifiants Kaggle ni de gros volume réseau autorisé.** On a donc créé
+`tests/fixtures/yield_sample.csv` (16 lignes, un **vrai extrait** des 2 années de
+l'échantillon × 4 pays, pas des données inventées) qui remplace le Kaggle complet
+uniquement dans le checkout éphémère de la CI (jamais commité dans `configs/params.yaml`
+qui reste `sample: false` dans le dépôt réel). La météo/NDVI, elles, restent de vraies
+collectes (API publiques, rapides, pas besoin de compte) mais limitées aux 2 années de
+l'échantillon.
+
+**Limite honnête à signaler :** on ne peut pas exécuter réellement `.github/workflows/ci.yml`
+depuis cet environnement (pas d'accès à github.com pour déclencher un vrai run Actions). On a
+donc validé la logique du workflow **autrement, avec de vraies exécutions** : simulation en
+mémoire du chemin "fixture CI" à travers `ingest_yield`/`clean_yield` (résultat : 16→16 lignes,
+0 pays manquant), test réel du script de réécriture YAML utilisé par la CI (sur une copie du
+fichier, jamais le vrai `configs/params.yaml`), et test réel de `make pipeline`/`make test`/
+`make lint` en local. Le workflow devra être vérifié une fois poussé sur GitHub (premier push
++ onglet "Actions").
+
+**Statut :** fait, logique vérifiée par simulation réelle (pas par simple lecture du YAML) ;
+l'exécution GitHub Actions elle-même reste à confirmer au premier push (limite de cet
+environnement, pas du code).

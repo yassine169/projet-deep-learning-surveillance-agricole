@@ -4,8 +4,14 @@ VENV_PY := .venv/Scripts/python.exe
 
 ## Commande unique demandee par l'enonce (Tache 3, section "Ce qui est attendu") :
 ## reconstruit les donnees preparees a partir des sources, avec controles qualite.
+## dvc.yaml appelle "python" nu (pas un chemin Windows/Linux fige) pour rester
+## portable entre cette machine et la CI (Ubuntu) : on active donc le venv
+## avant d'appeler dvc repro. On invoque "python -m dvc" (pas le script
+## dvc.exe genere par pip) car Windows Smart App Control, actif sur cette
+## machine, bloque l'execution de ce stub .exe pip - voir
+## docs/justification_outils.md. python.exe lui-meme n'est pas concerne.
 pipeline:
-	$(VENV_PY) -m dvc repro
+	. .venv/Scripts/activate 2>/dev/null || . .venv/bin/activate; python -m dvc repro
 
 test:
 	$(VENV_PY) -m pytest -v

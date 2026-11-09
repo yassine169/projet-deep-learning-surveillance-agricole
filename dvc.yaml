@@ -7,7 +7,7 @@ stages:
   # cet environnement) a chaque run - ce stage se contente donc de VERIFIER
   # sa presence/coherence (couverture des pays) sur le fichier deja versionne.
   ingest_yield:
-    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_yield
+    cmd: python -m src.ingestion.ingest_yield
     deps:
       - src/ingestion/ingest_yield.py
       - src/common
@@ -23,7 +23,7 @@ stages:
           cache: false
 
   ingest_weather:
-    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_weather
+    cmd: python -m src.ingestion.ingest_weather
     deps:
       - src/ingestion/ingest_weather.py
       - src/common
@@ -42,7 +42,7 @@ stages:
           cache: false
 
   ingest_ndvi:
-    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_ndvi
+    cmd: python -m src.ingestion.ingest_ndvi
     deps:
       - src/ingestion/ingest_ndvi.py
       - src/common
@@ -61,7 +61,7 @@ stages:
           cache: false
 
   validate_raw:
-    cmd: .venv\Scripts\python.exe -m src.validation.validate_raw
+    cmd: python -m src.validation.validate_raw
     deps:
       - data/raw/yield_df.csv
       - data/raw/weather_nasa_power.csv
@@ -78,7 +78,7 @@ stages:
           cache: false
 
   clean_yield:
-    cmd: .venv\Scripts\python.exe -m src.preprocessing.clean_yield
+    cmd: python -m src.preprocessing.clean_yield
     deps:
       - data/raw/yield_df.csv
       - src/preprocessing/clean_yield.py
@@ -96,7 +96,7 @@ stages:
           cache: false
 
   align:
-    cmd: .venv\Scripts\python.exe -m src.alignment.align
+    cmd: python -m src.alignment.align
     deps:
       - data/interim/yield_clean.csv
       - data/raw/weather_nasa_power.csv
@@ -114,7 +114,7 @@ stages:
           cache: false
 
   split:
-    cmd: .venv\Scripts\python.exe -m src.preprocessing.split
+    cmd: python -m src.preprocessing.split
     deps:
       - data/interim/merged.csv
       - src/preprocessing/split.py
@@ -136,7 +136,7 @@ stages:
           cache: false
 
   test:
-    cmd: .venv\Scripts\python.exe -m pytest -q
+    cmd: python -m pytest -q
     deps:
       - data/processed/train.csv
       - data/processed/val.csv
@@ -151,7 +151,7 @@ stages:
 
   # --- Etapes a venir (Tache 4 et suivantes), prevues des maintenant dans le DAG ---
   # fusion:
-  #   cmd: .venv\Scripts\python.exe -m src.fusion.fusion_module
+  #   cmd: python -m src.fusion.fusion_module
   #   deps:
   #     - data/processed/train.csv
   #     - src/fusion/fusion_module.py
@@ -159,7 +159,7 @@ stages:
   #     - data/processed/fused_representations.npz
   #
   # train:
-  #   cmd: .venv\Scripts\python.exe -m src.training.train
+  #   cmd: python -m src.training.train
   #   deps:
   #     - data/processed/fused_representations.npz
   #     - src/training/train.py
@@ -169,7 +169,7 @@ stages:
   #     - reports/train_metrics.json
   #
   # evaluate:
-  #   cmd: .venv\Scripts\python.exe -m src.training.evaluate
+  #   cmd: python -m src.training.evaluate
   #   deps:
   #     - models/model.pt
   #     - data/processed/test.csv
