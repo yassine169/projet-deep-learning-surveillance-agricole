@@ -147,3 +147,33 @@ est violé**, ce qui arrête le pipeline (principe "qualité continue" de l'éno
    qu'il ne s'est jamais déclenché par manque de cas de test.
 
 **Statut :** fait et vérifié (cas valide + cas volontairement invalide).
+
+## Étape 4 — Nettoyage du rendement
+
+**Ce qu'on a fait :** `src/preprocessing/clean_yield.py` reprend le nettoyage du notebook
+(renommage des colonnes, suppression des doublons et valeurs manquantes) mais avec les
+seuils de tolérance dans `configs/params.yaml`, et ajoute un filtrage explicite sur les pays
+réellement configurés (plutôt que de laisser l'étape de fusion le faire silencieusement).
+Exécuté réellement : 2 310 doublons supprimés (8.18%, identique au notebook), 0% de valeurs
+manquantes, filtrage à 4 pays → 5 445 lignes.
+
+**Statut :** fait et vérifié.
+
+## Étape 5 — Alignement des modalités (avec comptage explicite des pertes)
+
+**Ce qu'on a fait :** `src/alignment/align.py` fusionne rendement + météo + NDVI sur
+(country, year), mais calcule et **logge explicitement** les clés de chaque modalité qui
+n'ont pas de correspondance dans les deux autres, avant de faire la jointure. C'est
+exactement le contrôle qui manquait dans le notebook Tâche 2.
+
+**Vérifié :** 1 427 lignes obtenues (identique au notebook, donc le refactor est correct).
+Le rapport (`reports/align_stats.json`) montre que les 68 clés "perdues" côté rendement sont
+toutes des années 1990-2007 (hors de la période météo/NDVI collectée, 2008-2013 : perte
+normale et attendue) — et surtout que **`keys_lost_from_weather` et `keys_lost_from_ndvi`
+sont vides** : aucune clé météo ou NDVI n'est perdue silencieusement. C'est la preuve que le
+bug "USA disparaît sans message" ne peut plus se reproduire : si un pays configuré existe en
+météo/NDVI mais pas dans le Kaggle (ou l'inverse), ce contrôle l'aurait signalé explicitement
+au lieu de le laisser disparaître.
+
+**Statut :** fait et vérifié (résultat numériquement identique au notebook + preuve que le
+comptage des pertes fonctionne).
