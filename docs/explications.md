@@ -505,3 +505,21 @@ s'affichent correctement après les deux corrections.
 
 **Statut :** fait et vérifié (PDF de 10 pages relu intégralement après correction des bugs de
 rendu).
+
+## Étape 19 — Démo, glossaire, synthèse finale
+
+**Ce qu'on a fait :** `docs/plan_demo.md` (script minute par minute pour l'oral : exécution
+du pipeline, échec contrôlé, présentation de l'architecture de fusion, questions
+anticipées) ; `docs/glossaire.md` complété (paradoxe de Simpson, ANOVA/η², idempotence) ;
+`docs/synthese_finale.md` avec le tableau exigence → fichier → statut réel (fait et testé /
+fait mais non testé / non fait), la liste de ce qui reste à vérifier côté utilisateur
+(licence Kaggle, identifiants, remote DVC non partagé entre machines, exécution réelle de la
+CI jamais confirmée depuis cet environnement) et les limites à connaître avant la
+soutenance (NDVI simulé, volume de données restreint, aucun entraînement réel encore
+effectué).
+
+**Vérification finale de bout en bout avant de conclure** : `make pipeline` → "Data and
+pipelines are up to date" ; `make lint` → "All checks passed!" ; `dvc status` → propre. Rien
+n'a été laissé dans un état cassé.
+
+**Statut :** fait. Dépôt tagué `task3` à la fin de cette étape.

@@ -114,6 +114,20 @@ app/            dashboard Streamlit de suivi du pipeline (bonus)
 | 13. Bonus (Docker, rapport HTML, dérive, CI planifiée, dashboard) | Fait |
 | 14-17. Partie B — étude et architecture de fusion (+ prototype PyTorch) | Fait |
 | 18. Rapport PDF final (`docs/rapport/rapport.pdf`) | Fait |
-| 19. Démo, glossaire, synthèse finale | À venir |
+| 19. Démo, glossaire, synthèse finale | Fait |
 
-Voir `docs/explications.md` pour le détail de ce qui a été fait et pourquoi, étape par étape.
+**Toutes les étapes du plan sont faites.** Voir `docs/explications.md` pour le détail complet
+étape par étape (ce qui a été fait, pourquoi, et les bugs réellement rencontrés et corrigés
+en cours de route), et `docs/synthese_finale.md` pour le bilan exigence → fichier → statut,
+ce qu'il reste à vérifier côté utilisateur, et les limites connues du projet.
+
+## Documents clés
+
+- `docs/explications.md` — journal de bord complet, étape par étape
+- `docs/DATA_CARD.md` — sources, licences, volumes, biais connus
+- `docs/justification_outils.md` — pourquoi chaque outil a été choisi
+- `docs/partie_B_fusion.md` — étude de fusion multimodale et architecture proposée
+- `docs/rapport/rapport.pdf` — rapport final (10 pages)
+- `docs/plan_demo.md` — script de démonstration orale
+- `docs/glossaire.md` — vocabulaire DataOps/fusion en français simple
+- `docs/synthese_finale.md` — bilan exigence → fichier → statut, actions restantes, limites

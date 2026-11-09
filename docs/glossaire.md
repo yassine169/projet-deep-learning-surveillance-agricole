@@ -65,3 +65,18 @@ les régressions avant qu'elles n'arrivent en production.
 bloque l'exécution de fichiers (y compris des bibliothèques Python compilées) jugés pas
 assez "réputés". Rencontrée sur cette machine avec certaines versions de `pydantic-core` et
 `rasterio` — voir `docs/explications.md` (étape 1) et `docs/justification_outils.md`.
+
+**Paradoxe de Simpson** — Quand une tendance observée sur l'ensemble des données s'inverse
+ou disparaît dès qu'on regarde séparément des sous-groupes (ici : la météo semble sans lien
+avec le rendement globalement, mais est fortement corrélée **à l'intérieur de chaque
+culture**, avec un signe qui change selon la culture). Signale qu'une variable catégorielle
+(ici `crop`) domine tellement l'échelle de la cible qu'elle masque l'effet réel des autres
+variables — voir `docs/partie_B_fusion.md` §B.2.2.
+
+**ANOVA / η² (eta carré)** — Méthode statistique qui décompose la variance totale d'une
+variable (ici le rendement) en une part expliquée par un facteur catégoriel (ex. la culture)
+et une part résiduelle. η² proche de 1 = le facteur explique presque toute la variance.
+
+**Idempotence (d'un pipeline)** — Relancer la même commande sans rien changer ne doit rien
+reproduire d'inutile : DVC compare les empreintes (hash) des dépendances et paramètres de
+chaque étape, et ne rejoue que celles dont quelque chose a réellement changé.
