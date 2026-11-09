@@ -34,27 +34,46 @@ Computer) — ce fichier n'est jamais versionné.
 ## Récupérer les données
 
 Les données brutes/traitées sont suivies par **DVC**, pas par Git (jamais de CSV/images
-lourds dans Git). Pour les récupérer :
+lourds dans Git). Le remote configuré pour ce projet est un simple **dossier local**
+(`dvc_remote_local/`, à la racine du dépôt, ignoré par Git) — gratuit, sans compte à créer,
+suffisant pour le volume de ce projet. La configuration est versionnée dans `.dvc/config`,
+donc `dvc pull` fonctionne directement après un clone :
 
 ```bash
 git clone <url-du-depot>
 cd "Deep_learning project"
-dvc pull     # telecharge data/ depuis le remote DVC (voir configuration ci-dessous)
+dvc pull     # recupere data/ (raw/interim/processed) depuis dvc_remote_local/
 ```
 
-*(Cette section sera complétée à l'étape 8 du plan avec la configuration exacte du remote
-DVC utilisé par ce projet.)*
+> Pour pointer vers un autre stockage (Google Drive, S3, dossier réseau partagé...) :
+> `dvc remote add -d localremote <nouvelle-url>` puis `dvc push`. Voir la doc DVC pour les
+> URL Google Drive (`gdrive://...`, nécessite une authentification OAuth une seule fois).
+
+Le fichier `data/raw/yield_df.csv` (export Kaggle statique) est versionné directement via
+`dvc add` (fichier `.dvc` dédié) : il n'est pas re-téléchargé à chaque exécution du pipeline,
+car nous n'avons pas configuré d'identifiants Kaggle dans cet environnement (voir
+`.env.example`). Si tu as un compte Kaggle, place `KAGGLE_USERNAME`/`KAGGLE_KEY` dans `.env`
+et supprime le fichier local : `src/ingestion/ingest_yield.py` le re-téléchargera
+automatiquement.
 
 ## Exécuter le pipeline
 
 ```bash
 make pipeline      # equivalent a : .venv/Scripts/python -m dvc repro
-make test          # pytest
+make test          # pytest (27 tests)
 make lint          # ruff
 ```
 
-*(Section en cours de construction — `dvc.yaml` n'est pas encore écrit, voir l'état
-d'avancement ci-dessous.)*
+`dvc repro` reconstruit tout le pipeline (ingestion → validation → nettoyage → alignement →
+découpage → tests de qualité) **en une seule commande**, et ne rejoue que les étapes dont une
+dépendance (code, données ou paramètre) a changé — vérifié concrètement : changer
+`configs/params.yaml: split.train_years` ne relance que les étapes `split` et `test`, pas les
+étapes d'ingestion/nettoyage/alignement en amont (voir `docs/explications.md`, étape 8).
+
+```bash
+.venv/Scripts/python -m dvc dag        # visualiser le graphe des etapes
+.venv/Scripts/python -m dvc status     # voir ce qui serait rejoue
+```
 
 ## Structure du dépôt
 
@@ -80,7 +99,14 @@ app/            dashboard Streamlit de suivi du pipeline (bonus)
 | Étape du plan | Statut |
 |---|---|
 | 0. Init dépôt Git | Fait |
-| 1. Arborescence + config externalisée | En cours |
-| 2-19 | À venir |
+| 1. Arborescence + config externalisée | Fait |
+| 2. Modules d'ingestion | Fait |
+| 3. Validation des données brutes (Pandera) | Fait |
+| 4. Nettoyage du rendement | Fait |
+| 5. Alignement des modalités | Fait |
+| 6. Découpage train/val/test sans fuite | Fait |
+| 7. Tests de qualité (27 tests) + démo d'échec contrôlé | Fait |
+| 8. DVC + orchestration (`dvc repro` en une commande) | Fait |
+| 9-19 | À venir |
 
 Voir `docs/explications.md` pour le détail de ce qui a été fait et pourquoi, étape par étape.

@@ -1,0 +1,424 @@
+schema: '2.0'
+stages:
+  ingest_yield:
+    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_yield
+    deps:
+    - path: data/raw/yield_df.csv
+      hash: md5
+      md5: 6a6bded828ccaac79858ab2be7d1a95a
+      size: 1537133
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    - path: src/ingestion/ingest_yield.py
+      hash: md5
+      md5: 2ff15b332cbc95ee9d0922efffca9427
+      size: 4136
+    params:
+      configs/params.yaml:
+        countries:
+          France:
+          - 46.6
+          - 2.2
+          India:
+          - 22.9
+          - 79.0
+          Brazil:
+          - -10.3
+          - -53.2
+          Tunisia:
+          - 33.9
+          - 9.5
+        kaggle:
+          dataset_slug: patelris/crop-yield-prediction-dataset
+        paths.reports_dir: reports
+        paths.yield_csv: data/raw/yield_df.csv
+    outs:
+    - path: reports/ingest_yield_stats.json
+      hash: md5
+      md5: ccc74573553af16a9ad9e5c49b4d4a0b
+      size: 267
+  ingest_weather:
+    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_weather
+    deps:
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    - path: src/ingestion/ingest_weather.py
+      hash: md5
+      md5: 335a102351eaa8ff5d85208a10ab9287
+      size: 5365
+    params:
+      configs/params.yaml:
+        countries:
+          France:
+          - 46.6
+          - 2.2
+          India:
+          - 22.9
+          - 79.0
+          Brazil:
+          - -10.3
+          - -53.2
+          Tunisia:
+          - 33.9
+          - 9.5
+        paths.cache_dir: .cache_api
+        paths.reports_dir: reports
+        paths.weather_csv: data/raw/weather_nasa_power.csv
+        sample: false
+        weather:
+          parameters: T2M,PRECTOTCORR
+          community: AG
+          missing_value: -999
+          request_timeout_s: 30
+          max_retries: 4
+          backoff_base_s: 1.5
+          pause_between_calls_s: 0.5
+        years:
+          full:
+          - 2008
+          - 2009
+          - 2010
+          - 2011
+          - 2012
+          - 2013
+          sample:
+          - 2012
+          - 2013
+    outs:
+    - path: data/raw/weather_nasa_power.csv
+      hash: md5
+      md5: 8bcc2c0d8a37de258b04d938870ca63a
+      size: 1214
+    - path: reports/ingest_weather_stats.json
+      hash: md5
+      md5: 5aee37f88f092d0285d1ecd901abc384
+      size: 276
+  ingest_ndvi:
+    cmd: .venv\Scripts\python.exe -m src.ingestion.ingest_ndvi
+    deps:
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    - path: src/ingestion/ingest_ndvi.py
+      hash: md5
+      md5: 4449c55567b86b929e54ecdd60b935af
+      size: 8151
+    params:
+      configs/params.yaml:
+        countries:
+          France:
+          - 46.6
+          - 2.2
+          India:
+          - 22.9
+          - 79.0
+          Brazil:
+          - -10.3
+          - -53.2
+          Tunisia:
+          - 33.9
+          - 9.5
+        ndvi:
+          source: simulated
+          simulated:
+            mean: 0.55
+            std: 0.08
+            clip_min: 0.2
+            clip_max: 0.9
+          real:
+            stac_url: https://planetarycomputer.microsoft.com/api/stac/v1
+            collection: sentinel-2-l2a
+            max_cloud_cover_pct: 30
+            half_bbox_deg: 0.15
+            bands:
+            - B04
+            - B08
+            - SCL
+            scl_cloud_classes:
+            - 8
+            - 9
+            - 10
+        paths.ndvi_csv: data/raw/ndvi_simulated.csv
+        paths.reports_dir: reports
+        sample: false
+        seed: 42
+        years:
+          full:
+          - 2008
+          - 2009
+          - 2010
+          - 2011
+          - 2012
+          - 2013
+          sample:
+          - 2012
+          - 2013
+    outs:
+    - path: data/raw/ndvi_simulated.csv
+      hash: md5
+      md5: 7252876397ecbb0ef019b2ef5738ac67
+      size: 477
+    - path: reports/ingest_ndvi_stats.json
+      hash: md5
+      md5: f6cafe7e049d4d5ab5724a724dc9596b
+      size: 113
+  validate_raw:
+    cmd: .venv\Scripts\python.exe -m src.validation.validate_raw
+    deps:
+    - path: data/raw/ndvi_simulated.csv
+      hash: md5
+      md5: 7252876397ecbb0ef019b2ef5738ac67
+      size: 477
+    - path: data/raw/weather_nasa_power.csv
+      hash: md5
+      md5: 8bcc2c0d8a37de258b04d938870ca63a
+      size: 1214
+    - path: data/raw/yield_df.csv
+      hash: md5
+      md5: 6a6bded828ccaac79858ab2be7d1a95a
+      size: 1537133
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    - path: src/validation
+      hash: md5
+      md5: 41f18369cc6958bab2b813ecce21801d.dir
+      size: 10133
+      nfiles: 6
+    params:
+      configs/params.yaml:
+        countries:
+          France:
+          - 46.6
+          - 2.2
+          India:
+          - 22.9
+          - 79.0
+          Brazil:
+          - -10.3
+          - -53.2
+          Tunisia:
+          - 33.9
+          - 9.5
+        ndvi.source: simulated
+        quality_thresholds:
+          max_missing_ratio: 0.0
+          max_duplicate_ratio: 0.0
+          yield_min: 0
+          yield_max: 1000000
+          ndvi_min: -1.0
+          ndvi_max: 1.0
+          temp_min_c: -30
+          temp_max_c: 55
+          rainfall_min_mm: 0
+          rainfall_max_mm: 10000
+    outs:
+    - path: reports/validate_raw_stats.json
+      hash: md5
+      md5: 00654004ffd9819468ba7de54f62e4d1
+      size: 133
+  clean_yield:
+    cmd: .venv\Scripts\python.exe -m src.preprocessing.clean_yield
+    deps:
+    - path: data/raw/yield_df.csv
+      hash: md5
+      md5: 6a6bded828ccaac79858ab2be7d1a95a
+      size: 1537133
+    - path: reports/validate_raw_stats.json
+      hash: md5
+      md5: 00654004ffd9819468ba7de54f62e4d1
+      size: 133
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    - path: src/preprocessing/clean_yield.py
+      hash: md5
+      md5: 32459bdb98d9d0aa7dec2c661cc9d3d9
+      size: 3771
+    params:
+      configs/params.yaml:
+        countries:
+          France:
+          - 46.6
+          - 2.2
+          India:
+          - 22.9
+          - 79.0
+          Brazil:
+          - -10.3
+          - -53.2
+          Tunisia:
+          - 33.9
+          - 9.5
+        paths.interim_dir: data/interim
+        paths.reports_dir: reports
+        quality_thresholds:
+          max_missing_ratio: 0.0
+          max_duplicate_ratio: 0.0
+          yield_min: 0
+          yield_max: 1000000
+          ndvi_min: -1.0
+          ndvi_max: 1.0
+          temp_min_c: -30
+          temp_max_c: 55
+          rainfall_min_mm: 0
+          rainfall_max_mm: 10000
+    outs:
+    - path: data/interim/yield_clean.csv
+      hash: md5
+      md5: 184544fcbd3935124ff75c7d5048e87b
+      size: 267825
+    - path: reports/clean_yield_stats.json
+      hash: md5
+      md5: bc7878d360a1052a6598521af0fa98a8
+      size: 158
+  align:
+    cmd: .venv\Scripts\python.exe -m src.alignment.align
+    deps:
+    - path: data/interim/yield_clean.csv
+      hash: md5
+      md5: 184544fcbd3935124ff75c7d5048e87b
+      size: 267825
+    - path: data/raw/ndvi_simulated.csv
+      hash: md5
+      md5: 7252876397ecbb0ef019b2ef5738ac67
+      size: 477
+    - path: data/raw/weather_nasa_power.csv
+      hash: md5
+      md5: 8bcc2c0d8a37de258b04d938870ca63a
+      size: 1214
+    - path: src/alignment/align.py
+      hash: md5
+      md5: f58817c26e460fdf0785bbcf8e104caa
+      size: 3572
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    params:
+      configs/params.yaml:
+        ndvi.source: simulated
+        paths.merged_csv: data/interim/merged.csv
+        paths.reports_dir: reports
+    outs:
+    - path: data/interim/merged.csv
+      hash: md5
+      md5: fb5247efdb88eb3f22244509dbcb1abf
+      size: 122803
+    - path: reports/align_stats.json
+      hash: md5
+      md5: f77195390ecd6f972a0007adde910aa8
+      size: 1979
+  split:
+    cmd: .venv\Scripts\python.exe -m src.preprocessing.split
+    deps:
+    - path: data/interim/merged.csv
+      hash: md5
+      md5: fb5247efdb88eb3f22244509dbcb1abf
+      size: 122803
+    - path: src/common
+      hash: md5
+      md5: 82d9ae4bad5a43c189182ed43c1417ae.dir
+      size: 10146
+      nfiles: 10
+    - path: src/preprocessing/split.py
+      hash: md5
+      md5: e0f67711f651eb1f4ebce7a458dd93cb
+      size: 3976
+    params:
+      configs/params.yaml:
+        paths.processed_dir: data/processed
+        paths.reports_dir: reports
+        paths.test_csv: data/processed/test.csv
+        paths.train_csv: data/processed/train.csv
+        paths.val_csv: data/processed/val.csv
+        split:
+          strategy: by_year
+          train_years:
+          - 2008
+          - 2009
+          - 2010
+          - 2011
+          val_years:
+          - 2012
+          test_years:
+          - 2013
+    outs:
+    - path: data/processed/normalization_stats.json
+      hash: md5
+      md5: e6c6654d096372a8bb142982f55b9797
+      size: 561
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 0044e988b3c4dc4815bc9fa0c54ad77f
+      size: 20585
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 4e51070e39966738f9b6b64386ab8506
+      size: 81594
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 236522fbb95ad2a047f6a1d904ebfef8
+      size: 20945
+    - path: reports/split_stats.json
+      hash: md5
+      md5: fbc8f69bda358435701ce4480fa1d0c4
+      size: 277
+  test:
+    cmd: .venv\Scripts\python.exe -m pytest -q
+    deps:
+    - path: data/interim/merged.csv
+      hash: md5
+      md5: fb5247efdb88eb3f22244509dbcb1abf
+      size: 122803
+    - path: data/interim/yield_clean.csv
+      hash: md5
+      md5: 184544fcbd3935124ff75c7d5048e87b
+      size: 267825
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 0044e988b3c4dc4815bc9fa0c54ad77f
+      size: 20585
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 4e51070e39966738f9b6b64386ab8506
+      size: 81594
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 236522fbb95ad2a047f6a1d904ebfef8
+      size: 20945
+    - path: data/raw/ndvi_simulated.csv
+      hash: md5
+      md5: 7252876397ecbb0ef019b2ef5738ac67
+      size: 477
+    - path: data/raw/weather_nasa_power.csv
+      hash: md5
+      md5: 8bcc2c0d8a37de258b04d938870ca63a
+      size: 1214
+    - path: data/raw/yield_df.csv
+      hash: md5
+      md5: 6a6bded828ccaac79858ab2be7d1a95a
+      size: 1537133
+    - path: src
+      hash: md5
+      md5: 6a81a17bf621044906769d8c974e2c31.dir
+      size: 77396
+      nfiles: 37
+    - path: tests
+      hash: md5
+      md5: 1004da0910419ea6849a97d311fc18b1.dir
+      size: 44981
+      nfiles: 16

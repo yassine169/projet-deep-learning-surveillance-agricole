@@ -3,11 +3,17 @@
 Chaque etape appelle write_stage_report(...) pour enregistrer : volumes en
 entree/sortie, taux de rejet, et quelques statistiques libres (distributions,
 cles perdues...). Ces fichiers alimentent reports/quality_report.html (etape 13).
+
+Volontairement SANS horodatage dans le contenu : ces fichiers sont des sorties
+DVC versionnees (dvc.yaml), dont le hash doit ne changer que si les DONNEES
+changent - pas a chaque execution. L'horodatage existe deja, par ligne, dans
+les logs structures (logs/<etape>.log, voir logging_utils.py) ; le dupliquer
+ici ferait croire a DVC que l'etape a change alors que seul le temps a passe,
+et forcerait des re-executions en cascade inutiles.
 """
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +31,6 @@ def write_stage_report(
     rejection_rate = 0.0 if n_in == 0 else round(1 - (n_out / n_in), 4)
     payload: dict[str, Any] = {
         "stage": stage,
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "n_in": n_in,
         "n_out": n_out,
         "rejection_rate": rejection_rate,

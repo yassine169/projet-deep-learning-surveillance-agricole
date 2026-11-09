@@ -1,7 +1,6 @@
 """Tests de schema (types, plages de valeurs) - Pandera."""
 from __future__ import annotations
 
-import pandas as pd
 import pytest
 from pandera.errors import SchemaErrors
 

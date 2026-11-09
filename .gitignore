@@ -11,19 +11,20 @@ __pycache__/
 .env
 
 # Suivi d'expériences / logs / rapports générés
+# (reports/*.json est volontairement SUIVI par Git : ce sont les stages DVC
+# "cache: false" - petits fichiers de statistiques versionnes avec le code,
+# pour la tracabilite. Seuls les rapports HTML/figures regenerables sont ignores.)
 mlruns/
 logs/
 reports/*.html
-reports/*.json
 reports/figures/
 
 # Cache des appels API (NASA POWER, STAC...)
 .cache_api/
 
-# DVC gère les données volumineuses — elles ne vont jamais dans Git
+# DVC gère les données volumineuses — elles ne vont jamais dans Git.
 # (le dossier data_raw/ et data_clean/ initiaux ont ete commités une seule fois
-# pour tracer l'état de depart de la Tache 2 ; a partir de l'etape 1 ils sont
-# remplaces par data/, suivi par DVC et ignore ici par Git)
-data/
-!data/.gitkeep
+# pour tracer l'état de depart de la Tache 2 ; a partir de l'etape 8 c'est DVC,
+# pas ce fichier, qui gere les .gitignore internes a data/ au fur et a mesure
+# des "dvc add" / stages dvc.yaml)
 dvc_remote_local/

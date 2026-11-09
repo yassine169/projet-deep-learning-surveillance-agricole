@@ -37,7 +37,7 @@ def _stable_seed(base_seed: int, country: str, year: int) -> int:
     qu'elle n'a aucun lien avec les Etats-Unis). Avec une graine par cle, la
     valeur d'un (pays, annee) ne depend jamais des autres entrees de la config.
     """
-    key = f"{base_seed}:{country}:{year}".encode("utf-8")
+    key = f"{base_seed}:{country}:{year}".encode()
     return int(hashlib.sha256(key).hexdigest()[:8], 16)
 
 

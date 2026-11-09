@@ -1,0 +1,8 @@
+{
+  "stage": "validate_raw",
+  "n_in": 28290,
+  "n_out": 28290,
+  "rejection_rate": 0.0,
+  "n_failures": 0,
+  "failures": []
+}

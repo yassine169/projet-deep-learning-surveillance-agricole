@@ -72,7 +72,7 @@ def test_clean_yield_removes_exact_duplicates(params):
             "avg_temp": [12.0, 12.0, 12.0],
         }
     )
-    cleaned = clean_yield(df, params, logger)
+    cleaned, _stats = clean_yield(df, params, logger)
     assert len(cleaned) == 1
 
 
@@ -91,6 +91,6 @@ def test_clean_yield_filters_unconfigured_countries(params):
             "avg_temp": [12.0, 20.0],
         }
     )
-    cleaned = clean_yield(df, params, logger)
+    cleaned, _stats = clean_yield(df, params, logger)
     assert "Pays Non Configure" not in cleaned["country"].values
     assert "France" in cleaned["country"].values

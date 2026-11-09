@@ -29,7 +29,13 @@ COLUMN_RENAME = {
 }
 
 
-def clean_yield(df: pd.DataFrame, params: dict, logger) -> pd.DataFrame:
+def clean_yield(df: pd.DataFrame, params: dict, logger) -> tuple[pd.DataFrame, dict]:
+    """Fonction PURE (aucun effet de bord, n'ecrit aucun fichier) : renvoie le
+    DataFrame nettoye et un dict de statistiques. C'est run() qui ecrit le
+    rapport - garder cette fonction pure evite qu'un appel direct depuis un
+    test unitaire (avec un DataFrame bidon) n'ecrase le vrai rapport
+    reports/clean_yield_stats.json produit par le pipeline (bug rencontre et
+    corrige a l'etape 8, voir docs/explications.md)."""
     thr = params["quality_thresholds"]
     n_in = len(df)
 
@@ -64,14 +70,13 @@ def clean_yield(df: pd.DataFrame, params: dict, logger) -> pd.DataFrame:
     n_out = len(df)
     logger.info("Nettoyage rendement termine : %d -> %d lignes.", n_in, n_out)
 
-    write_stage_report(
-        params["paths"]["reports_dir"],
-        STAGE,
-        n_in=n_in,
-        n_out=n_out,
-        extra={"n_duplicates_removed": n_duplicates, "missing_rows_ratio": round(missing_ratio, 4)},
-    )
-    return df
+    stats = {
+        "n_in": n_in,
+        "n_out": n_out,
+        "n_duplicates_removed": n_duplicates,
+        "missing_rows_ratio": round(float(missing_ratio), 4),
+    }
+    return df, stats
 
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
@@ -79,12 +84,23 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     logger = get_logger(__name__, params)
 
     df = pd.read_csv(params["paths"]["yield_csv"])
-    df_clean = clean_yield(df, params, logger)
+    df_clean, stats = clean_yield(df, params, logger)
 
     out_path = Path(params["paths"]["interim_dir"]) / "yield_clean.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     df_clean.to_csv(out_path, index=False)
     logger.info("Rendement nettoye sauvegarde : %s", out_path)
+
+    write_stage_report(
+        params["paths"]["reports_dir"],
+        STAGE,
+        n_in=stats["n_in"],
+        n_out=stats["n_out"],
+        extra={
+            "n_duplicates_removed": stats["n_duplicates_removed"],
+            "missing_rows_ratio": stats["missing_rows_ratio"],
+        },
+    )
     return df_clean
 
 

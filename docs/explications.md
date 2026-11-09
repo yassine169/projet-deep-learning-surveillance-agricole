@@ -217,3 +217,55 @@ sur de vraies données corrompues.
 
 **Statut :** fait et vérifié (27/27 tests passent ; le test cassable échoue réellement une
 fois activé ; le script de démo produit un échec contrôlé réel avec code de sortie 1).
+
+## Étape 8 — DVC et orchestration du pipeline
+
+**Ce qu'on a fait :** `dvc init`, remote configuré sur un simple dossier local
+(`dvc_remote_local/`, gratuit, aucun compte à créer), puis `dvc.yaml` avec 8 étapes
+(`ingest_yield`, `ingest_weather`, `ingest_ndvi`, `validate_raw`, `clean_yield`, `align`,
+`split`, `test`). La dernière étape (`test`) exécute **tout pytest** : le pipeline s'arrête
+donc si n'importe quel test de qualité échoue, pas seulement les schémas Pandera. Des stages
+`fusion`/`train`/`evaluate` sont déjà esquissés en commentaires pour la suite.
+
+**Trois vrais problèmes rencontrés et corrigés pendant la mise en place (pas juste en
+théorie) :**
+
+1. **Le CSV Kaggle a été supprimé par `dvc repro` !** En déclarant `data/raw/yield_df.csv`
+   comme "sortie" du stage `ingest_yield`, DVC le supprime avant d'exécuter la commande (pour
+   garantir qu'elle le reproduit vraiment) — mais comme on n'a pas d'identifiants Kaggle dans
+   cet environnement, le fichier n'a pas pu être retéléchargé automatiquement. **Fichier
+   récupéré sans perte** depuis l'historique Git (il avait été commité à l'étape 0). Correction
+   durable : ce CSV Kaggle est un instantané statique, pas une donnée régénérée à chaque run —
+   on le suit maintenant avec un simple `dvc add` (versionné une fois), et le stage
+   `ingest_yield` se contente de le lire en dépendance (vérification de couverture des pays),
+   sans prétendre le "produire".
+2. **Un rapport de stats contenait un horodatage**, ce qui faisait que `reports/
+   clean_yield_stats.json` changeait de contenu (donc de hash) à chaque exécution, même sans
+   aucun changement de données — DVC rejouait alors ce stage en boucle inutilement. Corrigé en
+   retirant l'horodatage du contenu JSON (il reste disponible, par ligne, dans les logs
+   structurés `logs/*.log`, qui eux ne sont pas suivis par DVC).
+3. **Pollution croisée test/production** : nos tests unitaires appellent `clean_yield()`
+   directement avec un faux DataFrame de 2-3 lignes pour tester la logique de dédoublonnage —
+   mais cette fonction écrivait elle-même `reports/clean_yield_stats.json`. Résultat : quand le
+   stage `test` (qui lance pytest) s'exécutait juste après le vrai stage `clean_yield` dans le
+   même `dvc repro`, les tests unitaires **écrasaient le vrai rapport** avec des chiffres bidon
+   (`n_in: 2, n_out: 1`) ! Corrigé en rendant `clean_yield()` **pure** (aucun effet de bord,
+   renvoie les données ET les statistiques) ; c'est uniquement `run()` qui écrit le fichier.
+
+**Vérifications effectuées, pas juste affirmées :**
+- `dvc repro` exécute tout de bout en bout (28 242 → ... → 943/242/242 lignes train/val/test),
+  tests compris (27/27 passent dans le cadre du pipeline).
+- Relancer `dvc repro` immédiatement après : **"Data and pipelines are up to date"**, aucune
+  étape rejouée — le pipeline est vraiment idempotent.
+- **Preuve directe du critère "seules les étapes impactées rejouent"** : modification de
+  `configs/params.yaml: split.train_years/val_years/test_years` → seuls les stages `split` et
+  `test` se relancent, `ingest_*`/`validate_raw`/`clean_yield`/`align` restent
+  "didn't change, skipping". Remis à la configuration d'origine après le test.
+- `dvc push` envoie bien les données vers `dvc_remote_local/`.
+- `make pipeline`, `make test`, `make lint` fonctionnent (après configuration de `ruff` dans
+  `pyproject.toml`, qui désactive volontairement la règle "blind-except" — les modules
+  d'ingestion attrapent sciemment `Exception` au sens large pour logger l'échec d'un
+  pays/année et continuer, plutôt que de faire planter tout le pipeline pour un aléa réseau).
+
+**Statut :** fait et vérifié (pipeline complet, idempotent, et sélectif confirmés par
+exécution réelle, pas par lecture du code).

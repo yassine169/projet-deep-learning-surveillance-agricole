@@ -1,0 +1,7 @@
+{
+  "stage": "ingest_ndvi",
+  "n_in": 24,
+  "n_out": 24,
+  "rejection_rate": 0.0,
+  "source": "simulated"
+}
