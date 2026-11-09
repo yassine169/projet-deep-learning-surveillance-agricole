@@ -107,6 +107,13 @@ app/            dashboard Streamlit de suivi du pipeline (bonus)
 | 6. Découpage train/val/test sans fuite | Fait |
 | 7. Tests de qualité (27 tests) + démo d'échec contrôlé | Fait |
 | 8. DVC + orchestration (`dvc repro` en une commande) | Fait |
-| 9-19 | À venir |
+| 9. Intégration continue (GitHub Actions) | Fait |
+| 10. Traçabilité (logs, rapports, data card) | Fait |
+| 11. Anticiper la suite (fusion, MLflow) | Fait |
+| 12. Justification des outils | Fait |
+| 13. Bonus (Docker, rapport HTML, dérive, CI planifiée, dashboard) | Fait |
+| 14-17. Partie B — étude et architecture de fusion | À venir |
+| 18. Rapport PDF final | À venir |
+| 19. Démo, glossaire, synthèse finale | À venir |
 
 Voir `docs/explications.md` pour le détail de ce qui a été fait et pourquoi, étape par étape.
