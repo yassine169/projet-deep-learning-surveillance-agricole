@@ -1,31 +1,25 @@
 country,year,ndvi_mean
-France,2008,0.59
-France,2009,0.539
-France,2010,0.602
-France,2011,0.672
-France,2012,0.531
-France,2013,0.531
-India,2008,0.676
-India,2009,0.611
-India,2010,0.512
-India,2011,0.593
-India,2012,0.513
-India,2013,0.513
-Brazil,2008,0.569
-Brazil,2009,0.397
-Brazil,2010,0.412
-Brazil,2011,0.505
-Brazil,2012,0.469
-Brazil,2013,0.575
-United States of America,2008,0.477
-United States of America,2009,0.437
-United States of America,2010,0.667
-United States of America,2011,0.532
-United States of America,2012,0.555
-United States of America,2013,0.436
-Tunisia,2008,0.506
-Tunisia,2009,0.559
-Tunisia,2010,0.458
+France,2008,0.606
+France,2009,0.654
+France,2010,0.517
+France,2011,0.485
+France,2012,0.653
+France,2013,0.525
+India,2008,0.618
+India,2009,0.701
+India,2010,0.616
+India,2011,0.44
+India,2012,0.462
+India,2013,0.631
+Brazil,2008,0.629
+Brazil,2009,0.602
+Brazil,2010,0.613
+Brazil,2011,0.477
+Brazil,2012,0.493
+Brazil,2013,0.498
+Tunisia,2008,0.709
+Tunisia,2009,0.548
+Tunisia,2010,0.557
 Tunisia,2011,0.58
-Tunisia,2012,0.502
-Tunisia,2013,0.527
+Tunisia,2012,0.53
+Tunisia,2013,0.567

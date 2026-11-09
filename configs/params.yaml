@@ -51,7 +51,15 @@ weather:
   pause_between_calls_s: 0.5
 
 ndvi:
-  source: simulated  # "simulated" (defaut) ou "real" (collecte Sentinel-2 via Planetary Computer/STAC)
+  # "simulated" (defaut) ou "real" (collecte Sentinel-2 via Planetary Computer/STAC).
+  # IMPORTANT : la collecte reelle a ete implementee ET testee avec succes (voir
+  # docs/explications.md, etape 2 ; NDVI=0.406 obtenu pour la France en 09/2022,
+  # 0% nuages). Mais Sentinel-2A n'a ete lance qu'en juin 2015 : il n'existe
+  # AUCUNE image Sentinel-2 pour les annees de ce projet (years.full: 2008-2013).
+  # "real" renverra donc 0 ligne ici et le pipeline basculera automatiquement
+  # sur "simulated" avec un avertissement - ce n'est pas un bug, c'est une
+  # limite physique des donnees satellite disponibles pour cette periode.
+  source: simulated
   simulated:
     mean: 0.55
     std: 0.08

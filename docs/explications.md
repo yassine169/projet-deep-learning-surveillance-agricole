@@ -60,3 +60,71 @@ l'environnement. Tout est documenté et épinglé dans `requirements.txt` et dé
 
 **Statut :** fait et vérifié (tous les imports testés individuellement avec succès dans
 `.venv`).
+
+## Étape 2 — Modules d'ingestion (rendement, météo, NDVI simulé et réel)
+
+**Ce qu'on a fait :**
+- `src/ingestion/ingest_yield.py` : relit le CSV Kaggle (déjà présent), télécharge via
+  l'API Kaggle si absent (avec message d'erreur clair sinon), et **vérifie explicitement**
+  que chaque pays de `configs/params.yaml` existe bien dans la colonne `Area` du Kaggle. On a
+  exécuté ce module : les 4 pays retenus (France, India, Brazil, Tunisia) sont bien tous
+  présents — on a retiré "United States of America" de la configuration puisqu'il
+  n'existe sous aucune forme dans ce Kaggle (voir plus bas).
+- `src/ingestion/ingest_weather.py` : refactor de la fonction NASA POWER du notebook, avec
+  cache local (fichier JSON par lieu/année), nouvelles tentatives avec attente croissante en
+  cas d'échec réseau, pause entre appels, et exclusion de la valeur sentinelle `-999`.
+  Exécuté réellement : 24 lignes récupérées (4 pays × 6 années), 0 échec.
+- `src/ingestion/ingest_ndvi.py` : deux chemins.
+  - **Simulé** (par défaut) : reproduit exactement la logique du notebook (bruit gaussien
+    seedé) ; toujours accompagné d'un avertissement explicite dans les logs rappelant que ce
+    n'est pas une vraie mesure.
+  - **Réel** : nouvelle collecte Sentinel-2 L2A via le catalogue STAC public de **Microsoft
+    Planetary Computer** (alternative à SentinelHub/Copernicus utilisée dans le notebook, qui
+    demande un compte et des identifiants OAuth payants — Planetary Computer expose les mêmes
+    données Sentinel-2 L2A sans compte obligatoire).
+
+**Le bug corrigé (découvert avant même la fusion) :** en vérifiant la couverture des pays dès
+l'ingestion, on confirme que "United States of America" (présent dans l'ancienne config et
+dans les coordonnées du notebook) n'existe dans aucune ligne du Kaggle. Dans le notebook
+original, ce pays disparaissait silencieusement lors de la jointure finale, sans aucun
+message. On l'a retiré de `configs/params.yaml` et ajouté un contrôle qui aurait, de toute
+façon, affiché un avertissement explicite si un tel cas se reproduisait avec un autre pays.
+
+**La collecte NDVI réelle a été réellement testée, pas seulement codée :**
+1. Premier essai (France, 2022) : échec silencieux, NDVI = NaN. Diagnostic : nos coordonnées
+   bbox étaient en latitude/longitude (WGS84) alors que les bandes Sentinel-2 sont stockées
+   en coordonnées UTM (mètres) — la fenêtre de lecture tombait donc hors de l'image. Corrigé
+   en reprojetant le bbox vers le CRS de chaque bande avant de calculer la fenêtre
+   (`rasterio.warp.transform_bounds`).
+2. Après correction : **NDVI réel obtenu avec succès** pour la France, scène du 22/09/2022,
+   0% de nuages → **NDVI = 0.406**, une valeur tout à fait plausible pour de la végétation en
+   fin d'été. La collecte fonctionne donc bien de bout en bout (recherche STAC, signature
+   des URLs, lecture fenêtrée des bandes, filtrage des nuages via la bande SCL, calcul NDVI).
+3. **Limite physique découverte, pas un bug** : Sentinel-2A n'a été lancé qu'en **juin 2015**.
+   Notre projet utilise les années 2008-2013 (choisies dans le notebook Tâche 2 pour limiter
+   les appels à NASA POWER) : il n'existe **aucune image Sentinel-2 pour cette période**,
+   quelle que soit la qualité du code. On a vérifié que `collect_real_ndvi` renvoie bien 0
+   ligne pour ces années (avec un avertissement explicite par pays/année), et que le pipeline
+   **bascule automatiquement sur le mode simulé** avec un message d'erreur clair plutôt que de
+   produire un fichier vide silencieusement.
+
+**Pourquoi c'est important pour le rapport (Partie B) :** ça confirme que le NDVI de ce
+projet restera simulé tant que les années étudiées précèdent 2015, et ce n'est pas un choix
+de facilité : c'est documenté, le code réel existe, fonctionne, et est prêt à être réutilisé
+si le projet est étendu à des années récentes (il suffira de changer
+`ndvi.source: real` et `years.full` dans la configuration).
+
+**Deuxième détail de reproductibilité corrigé :** en retirant "United States of America" de
+la configuration, on a remarqué que les valeurs NDVI simulées de **Tunisia** changeaient
+aussi (alors qu'elle n'a rien à voir avec les États-Unis) ! Cause : le notebook utilisait un
+seul flux aléatoire global (`np.random.seed(42)` puis des tirages dans une boucle) — retirer
+un pays au milieu de la boucle décale tous les tirages suivants. On a corrigé ça en donnant à
+chaque (pays, année) sa **propre graine indépendante** (dérivée par hachage SHA-256 de
+`seed:pays:annee`) : on a vérifié que la Tunisie obtient exactement les mêmes valeurs qu'elle
+soit calculée seule ou avec tous les autres pays. C'est une vraie amélioration de la
+reproductibilité, pas juste un détail : "même configuration ⇒ même résultat" doit aussi
+valoir quand on ajoute/retire une entité de la configuration, pas seulement quand on relance
+à l'identique.
+
+**Statut :** fait et vérifié par exécution réelle (API Kaggle/NASA POWER/Planetary Computer
+toutes appelées pour de vrai, pas simulées dans ce test).
