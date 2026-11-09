@@ -112,8 +112,8 @@ app/            dashboard Streamlit de suivi du pipeline (bonus)
 | 11. Anticiper la suite (fusion, MLflow) | Fait |
 | 12. Justification des outils | Fait |
 | 13. Bonus (Docker, rapport HTML, dérive, CI planifiée, dashboard) | Fait |
-| 14-17. Partie B — étude et architecture de fusion | À venir |
-| 18. Rapport PDF final | À venir |
+| 14-17. Partie B — étude et architecture de fusion (+ prototype PyTorch) | Fait |
+| 18. Rapport PDF final (`docs/rapport/rapport.pdf`) | Fait |
 | 19. Démo, glossaire, synthèse finale | À venir |
 
 Voir `docs/explications.md` pour le détail de ce qui a été fait et pourquoi, étape par étape.

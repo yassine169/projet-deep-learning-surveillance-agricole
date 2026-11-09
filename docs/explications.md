@@ -478,3 +478,30 @@ suite pour confirmer que ce n'était plus un hasard.
 
 **Statut :** fait et vérifié (4/4 tests passent, de façon stable sur plusieurs exécutions ;
 passe avant réelle confirmée : forme `(32,)`, aucun NaN).
+
+## Étape 18 — Rapport PDF final
+
+**Ce qu'on a fait :** `docs/rapport/rapport.md` (structure imposée par l'énoncé : introduction,
+architecture DataOps, état de l'art, choix argumenté, architecture, plan d'intégration,
+références), converti en PDF via `scripts/build_report_pdf.py` (Markdown → HTML → PDF avec
+`xhtml2pdf`). Un second diagramme (`scripts/build_pipeline_diagram.py`,
+`docs/figures/pipeline_dataops.png`) illustre le pipeline DataOps complet.
+
+**Deux vrais bugs de rendu trouvés en générant le PDF pour de vrai (pas en l'écrivant
+seulement), tous deux par manque de glyphes dans les polices PDF standard :**
+1. Les symboles `≈`, `η`, `∈`, `⊙`, `λ` n'ont aucun glyphe dans les polices Helvetica/Courier
+   embarquées par défaut — ils apparaissaient comme des cases vides. Corrigé en les
+   remplaçant par des équivalents ASCII explicites (`eta^2`, `dimension 8` plutôt que `∈ R^8`,
+   `*` plutôt que `⊙`, `lambda` plutôt que `λ`) partout dans le rapport.
+2. La page de titre, écrite en syntaxe Markdown (`# Titre`, `**gras**`) à l'intérieur d'un bloc
+   `<div>` HTML brut, ne se convertissait pas : le texte brut `# Tâche 3 — ...` apparaissait
+   tel quel dans le PDF au lieu d'un titre mis en forme (la bibliothèque Markdown ne retraite
+   pas le Markdown à l'intérieur d'un bloc HTML brut par défaut). Corrigé en écrivant la page
+   de titre directement en HTML (`<h1>`, `<h3>`, `<strong>`) plutôt qu'en Markdown imbriqué.
+
+**Vérifié, pas supposé** : relu le PDF généré page par page (10 pages, dans la fourchette
+10-15 demandée) pour confirmer que les accents, tableaux, figures et la pagination
+s'affichent correctement après les deux corrections.
+
+**Statut :** fait et vérifié (PDF de 10 pages relu intégralement après correction des bugs de
+rendu).

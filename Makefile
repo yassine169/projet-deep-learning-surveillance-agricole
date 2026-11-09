@@ -38,3 +38,6 @@ dashboard:
 
 mlflow-demo:
 	$(VENV_PY) scripts/mlflow_demo.py
+
+report:
+	$(VENV_PY) scripts/build_report_pdf.py

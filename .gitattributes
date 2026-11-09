@@ -1,0 +1,10 @@
+# Empeche toute conversion de fin de ligne sur les fichiers binaires, quel que
+# soit le reglage core.autocrlf de la machine (verifie : sans ce fichier, Git
+# affiche un avertissement CRLF sur rapport.pdf, meme s'il ne corrompt pas le
+# contenu grace a sa propre detection binaire - par securite, on le rend explicite).
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.db binary
+*.whl binary
