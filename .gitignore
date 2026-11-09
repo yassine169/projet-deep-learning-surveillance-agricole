@@ -1,0 +1,26 @@
+# Environnements Python
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Suivi d'expériences / logs / rapports générés
+mlruns/
+logs/
+reports/*.html
+reports/*.json
+reports/figures/
+
+# Cache des appels API (NASA POWER, STAC...)
+.cache_api/
+
+# DVC gère les données volumineuses — elles ne vont jamais dans Git
+# (le dossier data_raw/ et data_clean/ initiaux sont commités une seule fois
+# pour tracer l'état de depart de la Tache 2 ; a partir de l'etape 1 ils sont
+# remplaces par data/ suivi par DVC et ignore ici)
