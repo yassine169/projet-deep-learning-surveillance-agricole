@@ -1,13 +1,3 @@
-"""Prototype PyTorch du module de fusion decrit dans docs/partie_B_fusion.md (B.3).
-
-Encodeurs legers par modalite (embeddings categoriels crop/country, MLP pour
-meteo/NDVI) + modulation FiLM (crop/country modulent meteo et NDVI, justifie
-par l'interaction conditionnelle mesuree en B.2) + porte GMU + tete de
-prediction du rendement.
-
-Ce prototype execute une VRAIE passe avant sur un vrai batch issu de
-data/processed/train.csv (voir le bloc __main__ et tests/test_fusion_module.py).
-"""
 from __future__ import annotations
 
 import sys
@@ -23,7 +13,6 @@ from src.common.config import load_params
 
 
 class FiLMGenerator(nn.Module):
-    """Predit (gamma, beta) a partir du vecteur de conditionnement categoriel."""
 
     def __init__(self, cond_dim: int, out_dim: int) -> None:
         super().__init__()
@@ -37,13 +26,6 @@ class FiLMGenerator(nn.Module):
 
 
 class FusionModule(nn.Module):
-    """Module de fusion complet : embeddings + encodeurs + FiLM + porte GMU + tete.
-
-    Args:
-        n_crops, n_countries: cardinalite des variables categorielles.
-        n_weather_features: nombre de variables meteo continues.
-        n_ndvi_features: nombre de variables NDVI continues (1 ici).
-    """
 
     def __init__(
         self,
@@ -129,7 +111,6 @@ NDVI_COLUMNS = ["ndvi_mean"]
 def build_batch_from_dataframe(
     df: pd.DataFrame, crop_to_idx: dict, country_to_idx: dict
 ) -> dict[str, torch.Tensor]:
-    """Convertit un DataFrame (meme format que data/processed/train.csv) en tenseurs."""
     return {
         "crop_idx": torch.tensor(df["crop"].map(crop_to_idx).values, dtype=torch.long),
         "country_idx": torch.tensor(df["country"].map(country_to_idx).values, dtype=torch.long),
@@ -140,7 +121,6 @@ def build_batch_from_dataframe(
 
 
 def demo_forward_pass_on_real_batch() -> None:
-    """Execute une vraie passe avant sur un vrai batch de data/processed/train.csv."""
     params = load_params()
     df_train = pd.read_csv(params["paths"]["train_csv"])
 

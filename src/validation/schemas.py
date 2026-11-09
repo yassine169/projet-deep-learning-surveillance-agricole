@@ -1,6 +1,3 @@
-"""Schemas Pandera pour chaque modalite brute. Toutes les plages viennent de
-configs/params.yaml: quality_thresholds (aucun seuil code en dur).
-"""
 from __future__ import annotations
 
 import pandera.pandas as pa
@@ -25,7 +22,7 @@ def build_yield_raw_schema(params: dict) -> pa.DataFrameSchema:
                 float, Check.in_range(thr["temp_min_c"], thr["temp_max_c"]), nullable=True
             ),
         },
-        strict=False,  # d'autres colonnes (ex. "Unnamed: 0") peuvent exister, non bloquant
+        strict=False,
         coerce=True,
     )
 

@@ -1,4 +1,3 @@
-"""Tests de qualite : valeurs manquantes, doublons, valeurs aberrantes sous seuil."""
 from __future__ import annotations
 
 

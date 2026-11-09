@@ -1,9 +1,3 @@
-"""Validation des 3 modalites brutes avec Pandera.
-
-Si un schema est viole, le pipeline s'arrete (exception levee) : c'est le
-controle qualite continu demande par l'enonce ("le pipeline s'arrete si un
-controle critique echoue").
-"""
 from __future__ import annotations
 
 import sys

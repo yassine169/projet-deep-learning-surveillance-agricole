@@ -1,16 +1,3 @@
-"""Decoupage train/val/test SANS fuite de donnees.
-
-Un split aleatoire ligne a ligne serait dangereux ici : un meme (country, year,
-crop) peut apparaitre jusqu'a 19 fois avec des valeurs tres proches (defaut
-connu du Kaggle "Crop Yield Prediction", voir docs/DATA_CARD.md) - des lignes
-quasi identiques se retrouveraient en train ET en test. On decoupe donc par
-ANNEE (configs/params.yaml: split), jamais ligne a ligne.
-
-La normalisation (moyenne/ecart-type) des variables continues est calculee
-UNIQUEMENT sur le train, puis reappliquee telle quelle a val/test - jamais
-l'inverse, sinon de l'information du futur (val/test) fuiterait dans
-l'entrainement.
-"""
 from __future__ import annotations
 
 import json
@@ -60,7 +47,6 @@ def split_by_year(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.DataFr
 
 
 def compute_normalization_stats(train_df: pd.DataFrame, columns: list[str]) -> dict:
-    """Moyenne/ecart-type calcules UNIQUEMENT sur le train."""
     stats = {}
     for col in columns:
         stats[col] = {"mean": float(train_df[col].mean()), "std": float(train_df[col].std(ddof=0))}

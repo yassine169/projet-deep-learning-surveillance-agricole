@@ -1,9 +1,6 @@
-# Fichier de configuration central du pipeline (Tache 3 - Projet 7 : surveillance agricole).
-# Aucun chemin, seuil ou parametre ne doit etre code en dur dans src/ : tout vient d'ici.
 
-seed: 42  # graine aleatoire globale (numpy, torch, split) -> reproductibilite
+seed: 42
 
-# Si true, le pipeline ne traite qu'un petit echantillon (utilise par la CI et les tests rapides).
 sample: false
 
 paths:
@@ -27,38 +24,26 @@ paths:
 kaggle:
   dataset_slug: "patelris/crop-yield-prediction-dataset"
 
-# Coordonnees approximatives (latitude, longitude) du centre de chaque pays retenu.
 countries:
   France: [46.6, 2.2]
   India: [22.9, 79.0]
   Brazil: [-10.3, -53.2]
   Tunisia: [33.9, 9.5]
-  # "United States of America" a ete retire : absent du Kaggle "Area", ce qui causait
-  # une perte de cle silencieuse lors de la fusion (voir docs/DATA_CARD.md). On le
-  # documente ici plutot que de laisser l'alignement l'ignorer sans le signaler.
 
 years:
   full: [2008, 2009, 2010, 2011, 2012, 2013]
-  sample: [2012, 2013]  # sous-ensemble utilise quand sample=true (CI, demo rapide)
+  sample: [2012, 2013]
 
 weather:
   parameters: "T2M,PRECTOTCORR"
   community: "AG"
-  missing_value: -999  # valeur sentinelle NASA POWER a exclure des agregats
+  missing_value: -999
   request_timeout_s: 30
   max_retries: 4
   backoff_base_s: 1.5
   pause_between_calls_s: 0.5
 
 ndvi:
-  # "simulated" (defaut) ou "real" (collecte Sentinel-2 via Planetary Computer/STAC).
-  # IMPORTANT : la collecte reelle a ete implementee ET testee avec succes (voir
-  # docs/explications.md, etape 2 ; NDVI=0.406 obtenu pour la France en 09/2022,
-  # 0% nuages). Mais Sentinel-2A n'a ete lance qu'en juin 2015 : il n'existe
-  # AUCUNE image Sentinel-2 pour les annees de ce projet (years.full: 2008-2013).
-  # "real" renverra donc 0 ligne ici et le pipeline basculera automatiquement
-  # sur "simulated" avec un avertissement - ce n'est pas un bug, c'est une
-  # limite physique des donnees satellite disponibles pour cette periode.
   source: simulated
   simulated:
     mean: 0.55
@@ -69,15 +54,15 @@ ndvi:
     stac_url: "https://planetarycomputer.microsoft.com/api/stac/v1"
     collection: "sentinel-2-l2a"
     max_cloud_cover_pct: 30
-    half_bbox_deg: 0.15  # demi-cote de la bbox carree autour du point pays (en degres)
+    half_bbox_deg: 0.15
     bands: ["B04", "B08", "SCL"]
-    scl_cloud_classes: [8, 9, 10]  # pixels nuages/cirrus/vapeur d'eau a exclure (cf. notebook Tache 2)
+    scl_cloud_classes: [8, 9, 10]
 
 quality_thresholds:
-  max_missing_ratio: 0.0       # aucune valeur manquante toleree dans le dataset final
-  max_duplicate_ratio: 0.0     # aucun doublon exact tolere apres nettoyage
-  yield_min: 0                 # rendement strictement positif
-  yield_max: 1000000           # hg/ha, borne large pour detecter les aberrations
+  max_missing_ratio: 0.0
+  max_duplicate_ratio: 0.0
+  yield_min: 0
+  yield_max: 1000000
   ndvi_min: -1.0
   ndvi_max: 1.0
   temp_min_c: -30
@@ -86,15 +71,12 @@ quality_thresholds:
   rainfall_max_mm: 10000
 
 split:
-  strategy: "by_year"  # jamais de split aleatoire ligne a ligne (fuite via crop duplique, cf. DATA_CARD)
+  strategy: "by_year"
   train_years: [2008, 2009, 2010, 2011]
   val_years: [2012]
   test_years: [2013]
 
 mlflow:
-  # sqlite local (pas de serveur a heberger) plutot que le dossier mlruns/ brut :
-  # cette version de MLflow place le backend "fichiers" en maintenance et
-  # recommande sqlite (voir docs/explications.md, etape 11).
   tracking_uri: "sqlite:///mlflow.db"
   experiment_name: "projet7_surveillance_agricole"
 

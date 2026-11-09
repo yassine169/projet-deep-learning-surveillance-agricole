@@ -1,10 +1,3 @@
-"""Tests d'absence de fuite entre train/val/test.
-
-Rappel du risque : un meme (country, year, crop) peut apparaitre jusqu'a 19
-fois dans ce dataset (Kaggle "Crop Yield Prediction") avec des valeurs tres
-proches. Un split aleatoire ligne a ligne mettrait des lignes quasi
-identiques en train ET en test. On decoupe donc par annee.
-"""
 from __future__ import annotations
 
 import json
@@ -31,7 +24,7 @@ def test_split_by_year_raises_on_overlapping_config():
         "split": {
             "strategy": "by_year",
             "train_years": [2008, 2009],
-            "val_years": [2009],  # chevauchement volontaire avec train
+            "val_years": [2009],
             "test_years": [2010],
         }
     }
@@ -59,8 +52,6 @@ def test_normalization_stats_file_exists_and_is_train_only(params, df_train):
 
 
 def test_same_country_year_crop_not_split_across_sets(df_train, df_val, df_test):
-    """Verifie concretement qu'aucun triplet (country, year, crop) - source de quasi-doublons
-    dans ce Kaggle - ne se retrouve a la fois dans train et dans val/test."""
     key_cols = ["country", "year", "crop"]
     keys_train = set(map(tuple, df_train[key_cols].values.tolist()))
     keys_val = set(map(tuple, df_val[key_cols].values.tolist()))

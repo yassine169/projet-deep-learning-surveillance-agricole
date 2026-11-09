@@ -1,11 +1,3 @@
-"""Ingestion meteo (NASA POWER), refactor de la fonction du notebook Tache 2.
-
-Ajouts demandes par rapport au notebook : nouvelles tentatives avec attente
-croissante (retry/backoff), cache local des reponses (ne rappelle pas l'API si
-le resultat existe deja sur disque), pause entre les appels, et gestion
-explicite de la valeur sentinelle -999 de NASA POWER. Tout est parametre par
-configs/params.yaml (aucun pays/annee/seuil code en dur).
-"""
 from __future__ import annotations
 
 import json
@@ -33,10 +25,6 @@ def _cache_path(cache_dir: Path, country: str, year: int) -> Path:
 
 
 def aggregate_weather_values(temp_by_day: dict, rain_by_day: dict, missing_value: float) -> dict:
-    """Agregation pure (testable sans reseau) : filtre -999 puis moyenne/somme.
-
-    Leve ValueError si une des deux series est entierement manquante.
-    """
     temp_values = [v for v in temp_by_day.values() if v != missing_value]
     rain_values = [v for v in rain_by_day.values() if v != missing_value]
 
@@ -52,7 +40,6 @@ def aggregate_weather_values(temp_by_day: dict, rain_by_day: dict, missing_value
 
 
 def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, logger) -> dict:
-    """Appelle NASA POWER avec cache local + retry/backoff ; filtre la valeur -999."""
     weather_cfg = params["weather"]
     cache_dir = Path(params["paths"]["cache_dir"])
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -91,7 +78,7 @@ def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, log
                 json.dump(result, f)
             return result
 
-        except Exception as exc:  # retry avec attente croissante
+        except Exception as exc:
             last_exc = exc
             wait_s = backoff_base * (2 ** (attempt - 1))
             logger.warning(

@@ -1,13 +1,3 @@
-"""Ingestion NDVI (vegetation), deux chemins pilotes par configs/params.yaml: ndvi.source.
-
-- "simulated" (par defaut) : reprend exactement la logique du notebook Tache 2
-  (loi normale seedee), JAMAIS presente comme une donnee reelle.
-- "real" : collecte reelle Sentinel-2 L2A via le catalogue STAC public de
-  Microsoft Planetary Computer (pas de compte Copernicus necessaire, contrairement
-  au code SentinelHub commente dans le notebook Tache 2). Calcule le NDVI moyen
-  sur une petite zone autour du point pays, en filtrant les pixels nuageux via
-  la bande SCL (Scene Classification Layer), comme identifie en Tache 1.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -28,23 +18,11 @@ STAGE = "ingest_ndvi"
 
 
 def _stable_seed(base_seed: int, country: str, year: int) -> int:
-    """Graine deterministe par (pays, annee), independante de l'ordre d'iteration.
-
-    Necessaire car un seul flux aleatoire global partage entre pays (comme dans
-    le notebook Tache 2) fait que retirer/ajouter un pays decale silencieusement
-    les valeurs simulees des autres pays (constate en pratique en retirant
-    "United States of America" : les valeurs de Tunisia changeaient alors
-    qu'elle n'a aucun lien avec les Etats-Unis). Avec une graine par cle, la
-    valeur d'un (pays, annee) ne depend jamais des autres entrees de la config.
-    """
     key = f"{base_seed}:{country}:{year}".encode()
     return int(hashlib.sha256(key).hexdigest()[:8], 16)
 
 
 def simulate_ndvi(params: dict, logger) -> pd.DataFrame:
-    """NDVI simule (placeholder) - distribution identique au notebook Tache 2, mais
-    seede independamment par (pays, annee) pour une reproductibilite robuste
-    (voir _stable_seed)."""
     logger.warning(
         "NDVI SIMULE (bruit aleatoire, pas une vraie mesure satellite) - "
         "voir configs/params.yaml: ndvi.source pour activer la collecte reelle."
@@ -68,14 +46,6 @@ def _bbox_around(lat: float, lon: float, half_side_deg: float) -> list[float]:
 def fetch_real_ndvi_for_country_year(
     country: str, lat: float, lon: float, year: int, params: dict, logger
 ) -> float | None:
-    """Calcule le NDVI moyen reel pour un pays/annee via Sentinel-2 L2A (Planetary Computer).
-
-    Methode : recherche STAC des scenes L2A peu nuageuses sur l'annee, lecture
-    des bandes B04 (rouge) / B08 (NIR) / SCL sur une petite fenetre centree sur
-    le point pays, exclusion des pixels nuage/cirrus/vapeur d'eau (SCL),
-    moyenne du NDVI = (NIR - Rouge) / (NIR + Rouge) sur la scene la moins
-    nuageuse trouvee.
-    """
     import planetary_computer
     import rasterio
     from pystac_client import Client
@@ -108,9 +78,6 @@ def fetch_real_ndvi_for_country_year(
         country, year, item.id, item.properties.get("eo:cloud_cover", float("nan")),
     )
 
-    # Le bbox est en lon/lat (EPSG:4326) mais les bandes Sentinel-2 sont en UTM
-    # (metres) : il faut reprojeter le bbox dans le CRS de chaque raster avant
-    # de calculer la fenetre, sinon from_bounds() lit une fenetre hors-image.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with rasterio.open(item.assets["B04"].href) as red_ds:

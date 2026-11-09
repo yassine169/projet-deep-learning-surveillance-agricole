@@ -5,12 +5,8 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
 ignore = [
-    "E501",  # ligne trop longue - laisse au formateur, pas bloquant pour ce projet
+    "E501",
 ]
-# BLE001 (flake8-blind-except) n'est pas active : dans les modules d'ingestion
-# (API NASA POWER, Planetary Computer), on attrape volontairement Exception au
-# sens large pour logger l'echec et continuer sur le pays/annee suivant plutot
-# que de faire planter tout le pipeline pour une erreur reseau ponctuelle.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

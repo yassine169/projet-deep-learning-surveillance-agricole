@@ -1,11 +1,3 @@
-"""Alignement des 3 modalites par cle (country, year), avec comptage explicite
-des cles perdues de chaque cote.
-
-C'est ce comptage qui manquait dans le notebook Tache 2 et qui laissait
-disparaitre "United States of America" sans aucun message lors de la fusion
-(voir docs/DATA_CARD.md). Ici, toute perte de cle est loggee ET enregistree
-dans reports/align_stats.json - plus aucune perte ne peut passer inapercue.
-"""
 from __future__ import annotations
 
 import sys

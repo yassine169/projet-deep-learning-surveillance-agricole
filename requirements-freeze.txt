@@ -1,6 +1,3 @@
-# Lock file complet (pip freeze) genere depuis requirements.txt - toutes les
-# dependances transitives figees pour une reproductibilite exacte.
-# Pour reinstaller a l'identique : pip install -r requirements-freeze.txt
 
 affine==3.0.1
 aiohappyeyeballs==2.7.1

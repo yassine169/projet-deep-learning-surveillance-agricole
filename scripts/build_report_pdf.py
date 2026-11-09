@@ -1,10 +1,3 @@
-"""Convertit docs/rapport/rapport.md en PDF (docs/rapport/rapport.pdf), via
-Markdown -> HTML (bibliotheque "markdown") -> PDF (xhtml2pdf, pur Python, voir
-docs/justification_outils.md pour le choix de cet outil plutot que
-pandoc/weasyprint).
-
-Usage : .venv/Scripts/python scripts/build_report_pdf.py
-"""
 from __future__ import annotations
 
 import re
@@ -51,7 +44,6 @@ Page <pdf:pagenumber> / <pdf:pagecount> — Projet 7, Surveillance agricole par 
 
 
 def fix_image_paths(html: str, base_dir: Path) -> str:
-    """Convertit les chemins d'image relatifs en chemins absolus file:// pour xhtml2pdf."""
 
     def _replace(match: re.Match) -> str:
         src = match.group(1)

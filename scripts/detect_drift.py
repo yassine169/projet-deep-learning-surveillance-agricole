@@ -1,19 +1,3 @@
-"""Detection de derive entre deux versions d'un dataset (bonus DataOps).
-
-Pour chaque colonne numerique commune : test de Kolmogorov-Smirnov (p-value
-faible = distributions probablement differentes). Pour chaque colonne
-categorielle commune : comparaison des proportions par categorie (ecart max).
-
-Usage :
-    # Comparer deux fichiers CSV locaux
-    .venv/Scripts/python scripts/detect_drift.py --before A.csv --after B.csv
-
-    # Comparer une version historique (Git) au fichier actuel : la syntaxe
-    # "git:<rev>:<chemin>" recupere le contenu via `git show`
-    .venv/Scripts/python scripts/detect_drift.py \
-        --before "git:a724699:data_clean/dataset_final_projet7.csv" \
-        --after data/interim/merged.csv
-"""
 from __future__ import annotations
 
 import argparse
@@ -37,11 +21,10 @@ NUMERIC_COLUMNS_OF_INTEREST = [
 CATEGORICAL_COLUMNS_OF_INTEREST = ["country", "crop"]
 
 KS_PVALUE_THRESHOLD = 0.05
-PROPORTION_DRIFT_THRESHOLD = 0.05  # ecart de proportion max tolere par categorie
+PROPORTION_DRIFT_THRESHOLD = 0.05
 
 
 def load_dataset(ref: str) -> pd.DataFrame:
-    """Charge un CSV local, ou "git:<rev>:<chemin>" pour une version historique Git."""
     if ref.startswith("git:"):
         _, rev, path = ref.split(":", 2)
         content = subprocess.run(
@@ -137,7 +120,7 @@ def main() -> int:
         encoding="utf-8",
     )
     print(f"\nRapport ecrit : {out_path}")
-    return 0  # informatif, ne bloque pas le pipeline (contrairement a validate_raw)
+    return 0
 
 
 if __name__ == "__main__":

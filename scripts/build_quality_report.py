@@ -1,8 +1,3 @@
-"""Genere reports/quality_report.html a partir des JSON de reports/ et des
-donnees traitees - rapport de qualite HTML automatique (bonus DataOps).
-
-Usage : .venv/Scripts/python scripts/build_quality_report.py
-"""
 from __future__ import annotations
 
 import json
@@ -12,7 +7,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # pas d'affichage - on sauvegarde juste des PNG
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 from jinja2 import Template

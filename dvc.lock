@@ -9,13 +9,13 @@ stages:
       size: 1537133
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     - path: src/ingestion/ingest_yield.py
       hash: md5
-      md5: b35dcccd0ea06eddde15ac267ae9b625
-      size: 4245
+      md5: c6d884ddf4c72447c92cbf69c35881e3
+      size: 3132
     params:
       configs/params.yaml:
         countries:
@@ -45,13 +45,13 @@ stages:
     deps:
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     - path: src/ingestion/ingest_weather.py
       hash: md5
-      md5: 58b2c52804b0ff2a1719bcdc24ad99a8
-      size: 5508
+      md5: 630e02b10f496cefc61211d1e1879253
+      size: 4638
     params:
       configs/params.yaml:
         countries:
@@ -104,13 +104,13 @@ stages:
     deps:
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     - path: src/ingestion/ingest_ndvi.py
       hash: md5
-      md5: 1e0665d09915bc454947bdb7aaab2e55
-      size: 8343
+      md5: d357468e8440ee0299f7de7439a2cef2
+      size: 6103
     params:
       configs/params.yaml:
         countries:
@@ -187,13 +187,13 @@ stages:
       size: 1537133
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     - path: src/validation
       hash: md5
-      md5: 4cd72de99a14262047cff6b884f77588.dir
-      size: 10199
+      md5: 7ea7044d67cc41a4adb828e5048aa1df.dir
+      size: 9075
       nfiles: 6
     params:
       configs/params.yaml:
@@ -240,13 +240,13 @@ stages:
       size: 133
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     - path: src/preprocessing/clean_yield.py
       hash: md5
-      md5: ecac408e4cb3301f0d3d9260f6d8bfda
-      size: 3876
+      md5: 7bb0a2d24a45fdb8117453a9a05c36ff
+      size: 3016
     params:
       configs/params.yaml:
         countries:
@@ -301,12 +301,12 @@ stages:
       size: 1214
     - path: src/alignment/align.py
       hash: md5
-      md5: a9b3adc042b0d61cb833b600e8d234b7
-      size: 3670
+      md5: 67173613069b224d9e881dc33effb236
+      size: 3152
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     params:
       configs/params.yaml:
@@ -331,13 +331,13 @@ stages:
       size: 122803
     - path: src/common
       hash: md5
-      md5: 53ef3e3ebdeaf44ea50d8ee27f1f414e.dir
-      size: 11015
+      md5: 98d9c5edff1af752235e56119d5fb530.dir
+      size: 6930
       nfiles: 10
     - path: src/preprocessing/split.py
       hash: md5
-      md5: bff0c31c127e0f504966b1f67f9aa1ab
-      size: 4085
+      md5: bb35868b8a0ed872a418f0c5b7eb4c65
+      size: 3250
     params:
       configs/params.yaml:
         paths.processed_dir: data/processed
@@ -414,11 +414,11 @@ stages:
       size: 1537133
     - path: src
       hash: md5
-      md5: 4a9f217b287d9f1011e2c65eef331d7f.dir
-      size: 91459
+      md5: 0df234480fb204def5f799fd7c416e8b.dir
+      size: 71692
       nfiles: 40
     - path: tests
       hash: md5
-      md5: 6f5cf44c0e23f7e560d4ba8435f6145c.dir
-      size: 54995
-      nfiles: 19
+      md5: fe9558cf1f6bb09560a5ca3411e1542d.dir
+      size: 66324
+      nfiles: 27

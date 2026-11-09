@@ -1,11 +1,4 @@
 stages:
-  # NB: data/raw/yield_df.csv n'est PAS un "outs" de ce stage : c'est un
-  # instantane Kaggle statique, verse une seule fois par "dvc add" (voir
-  # README/docs/explications.md), pas regenere a chaque dvc repro. Si ce stage
-  # le declarait en "outs", DVC le supprimerait avant chaque execution et
-  # exigerait un re-telechargement Kaggle (identifiants non disponibles dans
-  # cet environnement) a chaque run - ce stage se contente donc de VERIFIER
-  # sa presence/coherence (couverture des pays) sur le fichier deja versionne.
   ingest_yield:
     cmd: python -m src.ingestion.ingest_yield
     deps:
@@ -149,29 +142,3 @@ stages:
       - src
       - tests
 
-  # --- Etapes a venir (Tache 4 et suivantes), prevues des maintenant dans le DAG ---
-  # fusion:
-  #   cmd: python -m src.fusion.fusion_module
-  #   deps:
-  #     - data/processed/train.csv
-  #     - src/fusion/fusion_module.py
-  #   outs:
-  #     - data/processed/fused_representations.npz
-  #
-  # train:
-  #   cmd: python -m src.training.train
-  #   deps:
-  #     - data/processed/fused_representations.npz
-  #     - src/training/train.py
-  #   outs:
-  #     - models/model.pt
-  #   metrics:
-  #     - reports/train_metrics.json
-  #
-  # evaluate:
-  #   cmd: python -m src.training.evaluate
-  #   deps:
-  #     - models/model.pt
-  #     - data/processed/test.csv
-  #   metrics:
-  #     - reports/eval_metrics.json

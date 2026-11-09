@@ -1,4 +1,3 @@
-"""Fixtures partagees pour les tests de qualite des donnees."""
 from __future__ import annotations
 
 import sys

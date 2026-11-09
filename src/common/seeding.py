@@ -1,4 +1,3 @@
-"""Fixe toutes les graines aleatoires (numpy, random, torch si present) pour la reproductibilite."""
 from __future__ import annotations
 
 import random

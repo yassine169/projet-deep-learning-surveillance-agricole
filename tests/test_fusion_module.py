@@ -1,5 +1,3 @@
-"""Tests du prototype PyTorch de fusion (bonus B.4) : formes, masque de
-modalite absente, absence de NaN - sur un vrai batch issu du pipeline."""
 from __future__ import annotations
 
 import pandas as pd
@@ -47,8 +45,6 @@ def test_forward_pass_has_no_nan(real_batch):
 
 
 def test_missing_modality_mask_changes_output(real_batch):
-    """Masquer le NDVI (modalite absente) doit changer la sortie, preuve que le
-    masque est reellement pris en compte par le reseau (pas ignore)."""
     batch, n_crops, n_countries = real_batch
     model = FusionModule(n_crops=n_crops, n_countries=n_countries, n_weather_features=len(WEATHER_COLUMNS))
     model.eval()
@@ -66,13 +62,6 @@ def test_missing_modality_mask_changes_output(real_batch):
             batch["crop_idx"], batch["country_idx"], batch["x_weather"], batch["x_ndvi"],
             mask_weather=mask_present, mask_ndvi=mask_absent,
         )
-    # torch.allclose() serait trompeur ici : avec des poids aleatoires non
-    # entraines, l'effet du masque peut etre numeriquement tres petit par
-    # rapport a l'amplitude des sorties non entrainees, et tomber dans la
-    # tolerance par defaut d'allclose meme si le masque a bien ete applique
-    # (bug de test reel rencontre et corrige, voir docs/explications.md
-    # etape 17). torch.equal() verifie une egalite exacte : la bonne
-    # question ici est "le masque a-t-il eu UN effet", pas "un effet large".
     assert not torch.equal(y_present, y_absent), "Le masque NDVI=0 devrait changer la prediction."
     assert not torch.isnan(y_absent).any(), "Masquer une modalite ne doit jamais produire de NaN."
 

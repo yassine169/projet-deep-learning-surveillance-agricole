@@ -1,6 +1,3 @@
-"""Genere le schema du pipeline DataOps (docs/figures/pipeline_dataops.png)
-pour le rapport final (Partie A). Boites/fleches matplotlib.
-"""
 from __future__ import annotations
 
 import matplotlib
@@ -48,25 +45,20 @@ def main() -> None:
     box(ax, (9.0, 1.4), 2.0, 1.0, "quality_report.html\n+ figures", color="#fff2cc")
     box(ax, (9.0, 5.2), 2.2, 0.9, "CI GitHub Actions\n(echantillon reduit)", color="#e5d4ef")
 
-    # fleches ingestion -> validate
     arrow(ax, (1.05, 4.8), (2.6, 4.1))
     arrow(ax, (3.05, 4.8), (3.05, 4.1))
     arrow(ax, (5.05, 4.8), (3.5, 4.1))
 
-    # validate -> clean/align
     arrow(ax, (2.6, 3.1), (1.05, 2.4))
     arrow(ax, (3.05, 3.1), (3.05, 2.4))
 
-    # clean -> align -> split -> test
     arrow(ax, (1.9, 1.9), (2.2, 1.9))
     arrow(ax, (3.9, 1.9), (4.2, 1.9))
     arrow(ax, (5.9, 1.9), (6.5, 1.9))
 
-    # vers reports
     arrow(ax, (8.2, 1.9), (9.0, 1.9), style="-|>")
     arrow(ax, (7.3, 2.4), (9.0, 3.9), style="-|>")
 
-    # CI englobe tout (fleche symbolique)
     arrow(ax, (10.0, 5.2), (7.3, 2.4), style="-|>", color="#6a4c93")
 
     ax.annotate(

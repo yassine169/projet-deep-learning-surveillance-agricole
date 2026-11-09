@@ -1,15 +1,3 @@
-"""Demonstration autonome d'un ECHEC CONTROLE du controle qualite (pour l'oral).
-
-Ce script ne modifie AUCUN fichier reel : il charge les vraies donnees,
-en fait une copie en memoire, y injecte volontairement un defaut (valeur
-manquante ou aberrante), puis relance la validation Pandera dessus pour
-montrer que le pipeline s'arrete proprement avec un message explicite -
-exactement comme il le ferait sur de vraies donnees corrompues.
-
-Usage :
-    .venv/Scripts/python scripts/demo_echec_controle.py
-    .venv/Scripts/python scripts/demo_echec_controle.py --defaut aberrant
-"""
 from __future__ import annotations
 
 import argparse

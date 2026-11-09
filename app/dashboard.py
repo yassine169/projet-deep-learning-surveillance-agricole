@@ -1,11 +1,3 @@
-"""Dashboard de suivi du pipeline (bonus DataOps) - LECTURE SEULE.
-
-Affiche l'etat des etapes, les volumes, les taux de rejet, les resultats des
-tests et la derive detectee. Ne permet AUCUNE saisie/ajout de donnees : ce
-n'est pas un outil pour modifier le dataset, seulement pour l'observer.
-
-Usage : .venv/Scripts/python -m streamlit run app/dashboard.py
-"""
 from __future__ import annotations
 
 import json
@@ -45,8 +37,6 @@ def load_drift(reports_dir: str) -> dict | None:
 
 
 def run_tests_readonly() -> tuple[bool, str]:
-    """Relance pytest pour afficher le statut courant - LECTURE SEULE (ne
-    modifie aucune donnee, ne fait qu'executer la suite de tests existante)."""
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-q"], capture_output=True, text=True, timeout=120
     )

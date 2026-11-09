@@ -1,4 +1,3 @@
-"""Tests unitaires de fonctions isolees (pas d'appel reseau)."""
 from __future__ import annotations
 
 import pandas as pd

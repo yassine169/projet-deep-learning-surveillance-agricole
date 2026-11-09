@@ -1,15 +1,3 @@
-"""Logging structure pour toutes les etapes du pipeline.
-
-Chaque module appelle get_logger(STAGE, params) - PAS get_logger(__name__, ...) :
-quand un module est lance via "python -m src.xxx.yyy" (notre cas, voir
-dvc.yaml), __name__ vaut toujours "__main__" a l'execution, et tous les
-stages finiraient par ecrire dans le MEME fichier logs/__main__.log (bug
-reellement rencontre et corrige, voir docs/explications.md etape 10). En
-passant explicitement la constante STAGE de chaque module, chaque etape
-obtient son propre fichier logs/<stage>.log.
-
-Les logs partent sur la console ET dans logs/<stage>.log, avec un format uniforme.
-"""
 from __future__ import annotations
 
 import logging
@@ -20,7 +8,7 @@ from typing import Any
 def get_logger(name: str, params: dict[str, Any] | None = None) -> logging.Logger:
     logger = logging.getLogger(name)
     if logger.handlers:
-        return logger  # deja configure (evite les doublons de handlers)
+        return logger
 
     level_str = "INFO"
     fmt = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"

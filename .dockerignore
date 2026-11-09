@@ -1,9 +1,6 @@
 .venv/
 dvc_remote_local/
 .git/
-# data/raw/ est volontairement INCLUS dans l'image (instantane Kaggle +
-# cache meteo/NDVI) pour que le conteneur puisse rejouer le pipeline de bout
-# en bout sans identifiants Kaggle ; interim/processed sont regeneres.
 data/interim/
 data/processed/
 reports/

@@ -1,8 +1,3 @@
-"""Nettoyage du rendement agricole - refactor des cellules 9 du notebook Tache 2.
-
-Renommage des colonnes, suppression des doublons et valeurs manquantes, avec
-les seuils de tolerance definis dans configs/params.yaml (aucun seuil en dur).
-"""
 from __future__ import annotations
 
 import sys
@@ -30,12 +25,6 @@ COLUMN_RENAME = {
 
 
 def clean_yield(df: pd.DataFrame, params: dict, logger) -> tuple[pd.DataFrame, dict]:
-    """Fonction PURE (aucun effet de bord, n'ecrit aucun fichier) : renvoie le
-    DataFrame nettoye et un dict de statistiques. C'est run() qui ecrit le
-    rapport - garder cette fonction pure evite qu'un appel direct depuis un
-    test unitaire (avec un DataFrame bidon) n'ecrase le vrai rapport
-    reports/clean_yield_stats.json produit par le pipeline (bug rencontre et
-    corrige a l'etape 8, voir docs/explications.md)."""
     thr = params["quality_thresholds"]
     n_in = len(df)
 
@@ -58,7 +47,6 @@ def clean_yield(df: pd.DataFrame, params: dict, logger) -> tuple[pd.DataFrame, d
         )
     df = df.dropna()
 
-    # Restreindre aux pays reellement configures (coherence avec meteo/NDVI)
     configured_countries = list(params["countries"].keys())
     n_before_filter = len(df)
     df = df[df["country"].isin(configured_countries)]

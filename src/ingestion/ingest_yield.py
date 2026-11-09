@@ -1,14 +1,3 @@
-"""Ingestion du rendement agricole (Kaggle "Crop Yield Prediction Dataset").
-
-Refactor de la cellule 4 du notebook Tache2_Collecte_Donnees.ipynb : le chemin et
-le slug Kaggle viennent de configs/params.yaml, plus rien n'est code en dur.
-
-Ajout par rapport au notebook : on vérifie, dès l'ingestion, quels pays
-configurés dans params.yaml existent réellement dans la colonne "Area" du
-Kaggle, et on logge explicitement ceux qui manquent. C'est ce contrôle qui
-manquait et qui laissait disparaître "United States of America" en silence
-lors de la fusion (voir docs/DATA_CARD.md).
-"""
 from __future__ import annotations
 
 import sys
@@ -16,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # pour `python src/ingestion/...`
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.config import load_params
 from src.common.logging_utils import get_logger
@@ -26,7 +15,6 @@ STAGE = "ingest_yield"
 
 
 def ensure_yield_csv(params: dict) -> Path:
-    """Garantit la presence du CSV Kaggle ; tente un telechargement si absent."""
     logger = get_logger(STAGE, params)
     csv_path = Path(params["paths"]["yield_csv"])
 
@@ -46,7 +34,7 @@ def ensure_yield_csv(params: dict) -> Path:
             unzip=True,
         )
         logger.info("Telechargement Kaggle reussi.")
-    except Exception as exc:  # pragma: no cover - depend des identifiants locaux
+    except Exception as exc:
         logger.error(
             "Telechargement automatique impossible (%s). "
             "Place manuellement le CSV Kaggle '%s' dans '%s', ou configure "
@@ -63,11 +51,6 @@ def ensure_yield_csv(params: dict) -> Path:
 
 
 def check_country_coverage(df: pd.DataFrame, params: dict, logger) -> dict:
-    """Verifie que chaque pays configure existe dans la colonne Area du Kaggle.
-
-    C'est le controle qui aurait attrape le bug "United States of America"
-    silencieusement perdu lors de la fusion dans le notebook de la Tache 2.
-    """
     kaggle_countries = set(df["Area"].unique())
     configured_countries = set(params["countries"].keys())
 

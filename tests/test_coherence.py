@@ -1,7 +1,3 @@
-"""Tests de coherence inter-modalites : cles de jointure valides, aucune perte
-non comptee. Ce fichier aurait attrape le bug "United States of America" perdu
-silencieusement dans le notebook Tache 2 (voir docs/DATA_CARD.md et
-docs/explications.md, etape 2/5)."""
 from __future__ import annotations
 
 import ast
@@ -15,17 +11,12 @@ from src.common.logging_utils import get_logger
 
 
 def test_every_row_has_all_three_modalities(df_merged):
-    """Chaque ligne du dataset final doit avoir rendement + meteo + NDVI (pas de colonne vide)."""
     required_cols = ["yield_hg_ha", "avg_temp_nasa", "rainfall_mm_nasa", "ndvi_mean"]
     for col in required_cols:
         assert df_merged[col].notna().all(), f"Colonne '{col}' contient des valeurs manquantes apres fusion."
 
 
 def test_no_key_silently_lost_for_configured_weather_ndvi(df_yield_clean, df_weather, df_ndvi, params):
-    """Toute cle (country, year) presente en meteo ET en NDVI doit se retrouver dans la
-    fusion finale, ou etre explicitement comptee comme perdue - jamais disparaitre sans trace.
-    C'est le test qui aurait attrape le bug 'USA' : une cle meteo/NDVI sans correspondance
-    cote rendement doit apparaitre dans keys_lost_from_yield, pas juste disparaitre."""
     logger = get_logger(__name__, params)
     df_merged_check, coverage = align_modalities(df_yield_clean, df_weather, df_ndvi, logger)
 
@@ -55,8 +46,6 @@ def test_align_report_was_written_with_full_coverage_accounting(params):
 
 
 def test_configured_country_without_any_source_would_be_flagged():
-    """Regression directe du bug historique : un pays configure absent du Kaggle
-    doit apparaitre dans keys_lost_from_weather/ndvi, jamais disparaitre sans message."""
     df_yield = pd.DataFrame(
         {"country": ["France"], "year": [2008], "crop": ["Wheat"], "yield_hg_ha": [30000]}
     )
