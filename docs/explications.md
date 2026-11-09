@@ -177,3 +177,43 @@ au lieu de le laisser disparaître.
 
 **Statut :** fait et vérifié (résultat numériquement identique au notebook + preuve que le
 comptage des pertes fonctionne).
+
+## Étape 6 — Découpage train/val/test sans fuite
+
+**Ce qu'on a fait :** `src/preprocessing/split.py` découpe **par année** (train=2008-2011,
+val=2012, test=2013, configurable), jamais ligne à ligne. La normalisation (moyenne/écart-
+type) est calculée uniquement sur le train et sauvegardée dans
+`data/processed/normalization_stats.json`, pour être réutilisée telle quelle sur val/test
+plus tard (dans la Partie B).
+
+**Statut :** fait et vérifié (943/242/242 lignes, aucune perte, aucun chevauchement
+d'année).
+
+## Étape 7 — Tests de qualité (cœur de la Partie A)
+
+**Ce qu'on a fait :** 27 tests pytest répartis en 5 fichiers :
+- `test_schemas.py` : les 3 modalités respectent leur schéma Pandera, ET (surtout) un schéma
+  détecte bien une valeur injectée hors plage (température, NDVI, pays inconnu).
+- `test_quality.py` : pas de valeurs manquantes/doublons dans le dataset final, rendement et
+  NDVI dans des plages plausibles, uniquement les pays configurés.
+- `test_coherence.py` : chaque ligne a bien ses 3 modalités ; **test de non-régression direct
+  du bug "USA"** — on simule un pays présent en météo/NDVI mais absent du rendement
+  (`"Atlantis"`) et on vérifie qu'il apparaît explicitement dans `keys_lost_from_weather`/
+  `keys_lost_from_ndvi` plutôt que de disparaître sans message.
+- `test_leakage.py` : aucune année commune entre train/val/test, la normalisation sauvegardée
+  correspond bien à une moyenne calculée sur le train seul, et aucun triplet (pays, année,
+  culture) n'est partagé entre les ensembles.
+- `test_units.py` : fonctions isolées (filtrage -999, graine NDVI indépendante de l'ordre,
+  suppression de doublons, filtrage des pays).
+
+**Test volontairement cassable + démo d'échec contrôlé (pour l'oral) :**
+`tests/test_demo_volontairement_cassable.py` passe normalement, mais devient un **vrai
+échec** si on le relance avec `DEMO_BREAK_PANDERA_TEST=1` (vérifié : le test échoue bien avec
+un message clair). `scripts/demo_echec_controle.py` va plus loin pour la démo orale : il
+charge les vraies données, en fait une **copie en mémoire** (le fichier réel sur disque n'est
+jamais modifié — vérifié par `git status`), y injecte un défaut, puis relance la vraie
+validation Pandera dessus et affiche l'échec détaillé — exactement ce que ferait le pipeline
+sur de vraies données corrompues.
+
+**Statut :** fait et vérifié (27/27 tests passent ; le test cassable échoue réellement une
+fois activé ; le script de démo produit un échec contrôlé réel avec code de sortie 1).

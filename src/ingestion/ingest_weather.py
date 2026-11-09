@@ -32,6 +32,25 @@ def _cache_path(cache_dir: Path, country: str, year: int) -> Path:
     return cache_dir / f"weather_{safe_country}_{year}.json"
 
 
+def aggregate_weather_values(temp_by_day: dict, rain_by_day: dict, missing_value: float) -> dict:
+    """Agregation pure (testable sans reseau) : filtre -999 puis moyenne/somme.
+
+    Leve ValueError si une des deux series est entierement manquante.
+    """
+    temp_values = [v for v in temp_by_day.values() if v != missing_value]
+    rain_values = [v for v in rain_by_day.values() if v != missing_value]
+
+    if not temp_values or not rain_values:
+        raise ValueError(f"Toutes les valeurs sont manquantes (={missing_value})")
+
+    return {
+        "avg_temp_nasa": float(np.mean(temp_values)),
+        "rainfall_mm_nasa": float(np.sum(rain_values)),
+        "n_missing_days_temp": int(len(temp_by_day) - len(temp_values)),
+        "n_missing_days_rain": int(len(rain_by_day) - len(rain_values)),
+    }
+
+
 def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, logger) -> dict:
     """Appelle NASA POWER avec cache local + retry/backoff ; filtre la valeur -999."""
     weather_cfg = params["weather"]
@@ -67,20 +86,7 @@ def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, log
             response.raise_for_status()
             data = response.json()["properties"]["parameter"]
 
-            temp_values = [v for v in data["T2M"].values() if v != missing_value]
-            rain_values = [v for v in data["PRECTOTCORR"].values() if v != missing_value]
-
-            if not temp_values or not rain_values:
-                raise ValueError(
-                    f"Toutes les valeurs sont manquantes (={missing_value}) pour lat={lat}, lon={lon}, annee={year}"
-                )
-
-            result = {
-                "avg_temp_nasa": float(np.mean(temp_values)),
-                "rainfall_mm_nasa": float(np.sum(rain_values)),
-                "n_missing_days_temp": int(len(data["T2M"]) - len(temp_values)),
-                "n_missing_days_rain": int(len(data["PRECTOTCORR"]) - len(rain_values)),
-            }
+            result = aggregate_weather_values(data["T2M"], data["PRECTOTCORR"], missing_value)
             with cache_file.open("w", encoding="utf-8") as f:
                 json.dump(result, f)
             return result
