@@ -15,6 +15,7 @@ __pycache__/
 # "cache: false" - petits fichiers de statistiques versionnes avec le code,
 # pour la tracabilite. Seuls les rapports HTML/figures regenerables sont ignores.)
 mlruns/
+mlflow.db
 logs/
 reports/*.html
 reports/figures/

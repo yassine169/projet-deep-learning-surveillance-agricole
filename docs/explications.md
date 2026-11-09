@@ -333,3 +333,22 @@ pipeline et vérifié que `logs/` contient bien un fichier par étape
 `clean_yield.log`, `align.log`, `split.log`).
 
 **Statut :** fait et vérifié (contenu réel de `logs/` inspecté avant et après le correctif).
+
+## Étape 11 — Anticiper la suite (fusion, MLflow)
+
+**Ce qu'on a fait :** `src/fusion/` existe déjà (squelette vide, package Python valide) pour
+accueillir le code de la Partie B. `dvc.yaml` contient déjà, en commentaire, les stages
+`fusion`/`train`/`evaluate` prévus pour la Tâche 4. `scripts/mlflow_demo.py` enregistre un run
+MLflow d'exemple (paramètres de configuration réels + métriques fictives clairement
+étiquetées "aucun entraînement réel") pour vérifier que l'infrastructure de suivi
+d'expériences est prête.
+
+**Problème rencontré en le testant réellement (pas juste en l'écrivant) :** la version de
+MLflow installée (3.18) refuse désormais le backend "dossier plat" `mlruns/` par défaut
+("filesystem tracking backend ... in maintenance mode"), et recommande un backend SQLite.
+Changé `configs/params.yaml: mlflow.tracking_uri` vers `sqlite:///mlflow.db` (toujours 100%
+local, aucun serveur à héberger — justification inchangée) ; ajouté `SQLAlchemy`/`alembic`
+aux dépendances. Vérifié : le run s'enregistre bien, l'expérience
+"projet7_surveillance_agricole" est créée, visualisable avec `mlflow ui`.
+
+**Statut :** fait et vérifié (run MLflow réellement créé dans `mlflow.db`).

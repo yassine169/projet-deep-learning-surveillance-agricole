@@ -33,3 +33,6 @@ docker-run:
 
 dashboard:
 	$(VENV_PY) -m streamlit run app/dashboard.py
+
+mlflow-demo:
+	$(VENV_PY) scripts/mlflow_demo.py

@@ -92,7 +92,10 @@ split:
   test_years: [2013]
 
 mlflow:
-  tracking_uri: "mlruns"
+  # sqlite local (pas de serveur a heberger) plutot que le dossier mlruns/ brut :
+  # cette version de MLflow place le backend "fichiers" en maintenance et
+  # recommande sqlite (voir docs/explications.md, etape 11).
+  tracking_uri: "sqlite:///mlflow.db"
   experiment_name: "projet7_surveillance_agricole"
 
 logging:

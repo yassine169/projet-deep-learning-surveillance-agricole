@@ -39,6 +39,8 @@ dvc==3.67.1
 mlflow-skinny==3.18.0
 mlflow-tracing==3.18.0
 fastapi==0.104.1
+SQLAlchemy==2.0.57
+alembic==1.20.1
 
 # --- Rapport PDF ---
 xhtml2pdf==0.2.28
