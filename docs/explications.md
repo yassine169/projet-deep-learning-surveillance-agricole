@@ -421,3 +421,37 @@ les logs, puis arrêté.
 **Statut :** fait et vérifié pour les 3 (rapport HTML généré avec vraies figures ; dérive
 NDVI réellement détectée sur un exemple historique réel ; dashboard réellement démarré et
 répondant).
+
+## Étapes 14-16 — Partie B : étude, choix argumenté et architecture de fusion
+
+**Ce qu'on a fait :** `docs/partie_B_fusion.md` couvre les trois sous-parties demandées :
+étude bibliographique + tableau comparatif (fusion précoce/tardive/intermédiaire, 9
+mécanismes, difficultés du multimodal, uniquement les références [1]-[9] du PDF) ; choix
+argumenté **basé sur de vrais calculs** sur nos données ; architecture précise (schéma,
+équations, pseudo-algorithme, pertes, baselines, protocole d'évaluation).
+
+**La découverte la plus importante de cette partie (calculée, pas supposée)** : une
+décomposition de variance (ANOVA, η²) montre que la **culture (`crop`) explique à elle seule
+85.7% de la variance du rendement**, et `crop`×`country` ensemble 99.5% — alors que
+`country` seul n'explique que 0.5% et toutes les variables continues (météo, NDVI) ont une
+corrélation **marginale** quasi nulle (|r| < 0.04) avec le rendement.
+
+On aurait pu s'arrêter là et conclure "la météo ne sert à rien" — mais on a creusé plus loin
+en calculant les corrélations **à l'intérieur de chaque culture** (ex. seulement les lignes
+"Wheat", seulement les lignes "Rice"...) : la pluie et la température redeviennent alors
+fortement corrélées au rendement (ex. r=-0.99 pour Cassava, r=0.94 pour Sweet potatoes), mais
+avec un **signe et une intensité qui changent selon la culture**. C'est un paradoxe de
+Simpson classique : la culture domine tellement l'échelle du rendement qu'elle masque l'effet
+réel de la météo quand on regarde les données globalement.
+
+**Impact direct sur l'architecture choisie** : cette interaction conditionnelle réelle (la
+culture module l'effet de la météo) est exactement ce que modélise **FiLM** (la culture/le
+pays prédisent des paramètres `(γ, β)` qui modulent la représentation météo), bien mieux
+qu'une simple concaténation. On a donc une justification concrète et chiffrée, pas une
+recommandation générique copiée du cours. Une **porte GMU** complète le dispositif pour que
+le modèle apprenne à peu peser le NDVI tant qu'il reste simulé, et un schéma d'architecture a
+été généré avec matplotlib (`scripts/build_architecture_diagram.py`,
+`docs/figures/architecture_fusion.png`).
+
+**Statut :** fait. Les chiffres cités (η², corrélations) ont été recalculés et vérifiés
+directement sur `data/interim/merged.csv`, pas extrapolés.
