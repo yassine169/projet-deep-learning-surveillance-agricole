@@ -128,3 +128,22 @@ valoir quand on ajoute/retire une entité de la configuration, pas seulement qua
 
 **Statut :** fait et vérifié par exécution réelle (API Kaggle/NASA POWER/Planetary Computer
 toutes appelées pour de vrai, pas simulées dans ce test).
+
+## Étape 3 — Validation des données brutes (Pandera)
+
+**Ce qu'on a fait :** `src/validation/schemas.py` définit un schéma Pandera par modalité
+(rendement, météo, NDVI), avec les plages de valeurs plausibles qui viennent toutes de
+`configs/params.yaml: quality_thresholds` (rendement > 0, température entre -30°C et 55°C,
+NDVI entre -1 et 1, pays limités à ceux configurés...). `src/validation/validate_raw.py`
+exécute ces schémas sur les 3 fichiers de `data/raw/` et **lève une exception si un schéma
+est violé**, ce qui arrête le pipeline (principe "qualité continue" de l'énoncé).
+
+**Vérifié deux fois, pas juste écrit :**
+1. Sur les vraies données collectées à l'étape 2 : les 3 modalités passent (28 242 lignes
+   rendement, 24 lignes météo, 24 lignes NDVI).
+2. En injectant volontairement une température aberrante (999°C) dans une copie des données
+   météo : le contrôle la détecte bien et lève une erreur explicite (`in_range(-30, 55)`,
+   valeur `999.0`, ligne 0). Ça prouve que le contrôle qualité fonctionne vraiment, pas juste
+   qu'il ne s'est jamais déclenché par manque de cas de test.
+
+**Statut :** fait et vérifié (cas valide + cas volontairement invalide).
