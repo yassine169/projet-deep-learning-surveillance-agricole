@@ -16,13 +16,12 @@ import sys
 import warnings
 from pathlib import Path
 
-warnings.filterwarnings("ignore")  # mlflow emet des warnings pydantic non bloquants
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 import mlflow
 
-from src.common.config import load_params
+warnings.filterwarnings("ignore")  # mlflow emet des warnings pydantic non bloquants
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.common.config import load_params  # noqa: E402
 
 
 def main() -> None:

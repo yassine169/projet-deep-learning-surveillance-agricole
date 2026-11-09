@@ -352,3 +352,41 @@ aux dépendances. Vérifié : le run s'enregistre bien, l'expérience
 "projet7_surveillance_agricole" est créée, visualisable avec `mlflow ui`.
 
 **Statut :** fait et vérifié (run MLflow réellement créé dans `mlflow.db`).
+
+## Étape 13 — Bonus : Docker (et une vraie découverte de dépendances cassées)
+
+**Ce qu'on a fait :** `Dockerfile` (image `python:3.10-slim`, dépendances installées depuis
+`requirements.txt`, lance `dvc repro` par défaut) + `.dockerignore`. Le `.venv` n'est jamais
+copié dans l'image (reconstruit proprement avec les dépendances figées).
+
+**Découverte importante en construisant l'image pour de vrai (pas en l'écrivant
+seulement) :** `docker build` installe toutes les dépendances de `requirements.txt` en **une
+seule résolution `pip` stricte**, alors que notre environnement local avait été construit
+**incrémentalement** (paquet par paquet, au fil des étapes précédentes) — et `pip`, en mode
+incrémental, ne revérifie pas la cohérence de tout ce qui est déjà installé. Résultat : notre
+`.venv` local fonctionnait (les `import` passaient) mais était **silencieusement
+incohérent** : `fastapi==0.104.1` (ajouté pour que MLflow s'importe malgré le blocage Smart
+App Control) exige `anyio<4.0`, alors que `streamlit` exige `anyio>=4.0` — deux contraintes
+incompatibles, jamais détectées localement, mais immédiatement révélées par le résolveur
+strict de `docker build`.
+
+**Cause racine et vraie correction (pas un contournement)** : MLflow (à partir de la version
+3.x) importe inconditionnellement un module `genai`/`gateway` qui dépend de `fastapi` — c'est
+cette dépendance, ajoutée uniquement pour contourner l'import cassé, qui provoquait le
+conflit. Solution : revenir à `mlflow-skinny==2.17.2`, une version où `fastapi`/`pydantic` ne
+sont que des **extras optionnels** (jamais installés par défaut) et où `import mlflow` ne
+touche à aucun de ces modules. Plus besoin de `fastapi` du tout dans `requirements.txt`.
+
+**On a reconstruit le `.venv` entièrement from scratch** (pas juste corrigé par-dessus) pour
+être sûr que l'environnement réellement utilisé localement soit celui que `pip` valide en une
+seule résolution cohérente — exactement comme Docker le ferait. Revérifié ensuite : tous les
+imports, `ruff`, les 27 tests, et `dvc repro` de bout en bout.
+
+**Le conteneur Docker a réellement tourné**, avec `docker build` (réussi, ~140s, image
+377 Mo) puis `docker run --rm projet7-pipeline` : le pipeline complet s'exécute dans un
+Linux vierge, avec de vrais appels réseau NASA POWER (0 échec) et les 27 tests qui passent —
+preuve que ce n'est pas qu'un prototype théorique.
+
+**Statut :** fait et vérifié (image construite et exécutée réellement, pas seulement
+`Dockerfile` écrit). Bonus collatéral : l'environnement local `.venv` est maintenant plus
+sain qu'avant (plus de conflit de dépendances caché).
