@@ -21,6 +21,9 @@ reports/figures/
 .cache_api/
 
 # DVC gère les données volumineuses — elles ne vont jamais dans Git
-# (le dossier data_raw/ et data_clean/ initiaux sont commités une seule fois
+# (le dossier data_raw/ et data_clean/ initiaux ont ete commités une seule fois
 # pour tracer l'état de depart de la Tache 2 ; a partir de l'etape 1 ils sont
-# remplaces par data/ suivi par DVC et ignore ici)
+# remplaces par data/, suivi par DVC et ignore ici par Git)
+data/
+!data/.gitkeep
+dvc_remote_local/
