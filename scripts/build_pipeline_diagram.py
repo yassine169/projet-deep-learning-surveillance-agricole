@@ -29,17 +29,17 @@ def main() -> None:
     ax.axis("off")
 
     y_row = 4.8
-    box(ax, (0.2, y_row), 1.7, 1.0, "ingest_yield\n(Kaggle, dvc add)", color="#fde8d7")
+    box(ax, (0.2, y_row), 1.7, 1.0, "ingest_yield\n(USDA NASS)", color="#fde8d7")
     box(ax, (2.2, y_row), 1.7, 1.0, "ingest_weather\n(NASA POWER)", color="#fde8d7")
-    box(ax, (4.2, y_row), 1.7, 1.0, "ingest_ndvi\n(simule / reel)", color="#fde8d7")
+    box(ax, (4.2, y_row), 1.7, 1.0, "ingest_ndvi\n(Earth Engine,\nsimule / reel)", color="#fde8d7")
 
     box(ax, (2.2, 3.1), 1.7, 1.0, "validate_raw\n(Pandera)", color="#f6d6d6")
 
-    box(ax, (0.2, 1.4), 1.7, 1.0, "clean_yield\n(dedup, filtre pays)", color="#d7e8fd")
+    box(ax, (0.2, 1.4), 1.7, 1.0, "clean_yield\n(dedup, filtre\ncomtes agreges)", color="#d7e8fd")
     box(ax, (2.2, 1.4), 1.7, 1.0, "align\n(jointure + compte\ncles perdues)", color="#d7e8fd")
-    box(ax, (4.2, 1.4), 1.7, 1.0, "split\n(par annee,\nnorm. train-only)", color="#d7e8fd")
+    box(ax, (4.2, 1.4), 1.7, 1.0, "split\n(par comte,\nnorm. train-only)", color="#d7e8fd")
 
-    box(ax, (6.5, 1.4), 1.7, 1.0, "test\n(pytest, 31 tests)", color="#cdeac0")
+    box(ax, (6.5, 1.4), 1.7, 1.0, "test\n(pytest, 33 tests)", color="#cdeac0")
 
     box(ax, (9.0, 3.6), 2.0, 1.0, "reports/*.json\n+ logs/*.log", color="#fff2cc")
     box(ax, (9.0, 1.4), 2.0, 1.0, "quality_report.html\n+ figures", color="#fff2cc")

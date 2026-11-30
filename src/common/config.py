@@ -4,8 +4,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from dotenv import load_dotenv
 
 DEFAULT_CONFIG_PATH = Path("configs/params.yaml")
+
+load_dotenv()
 
 
 def load_params(config_path: str | Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:

@@ -3,7 +3,7 @@ VENV_PY := .venv/Scripts/python.exe
 .PHONY: pipeline test lint quality-report drift docker-build docker-run dashboard
 
 pipeline:
-	. .venv/Scripts/activate 2>/dev/null || . .venv/bin/activate; python -m dvc repro
+	$(VENV_PY) -m dvc repro
 
 test:
 	$(VENV_PY) -m pytest -v
@@ -15,7 +15,7 @@ quality-report:
 	$(VENV_PY) scripts/build_quality_report.py
 
 drift:
-	$(VENV_PY) scripts/detect_drift.py --before "git:a724699:data_clean/dataset_final_projet7.csv" --after data/interim/merged.csv
+	$(VENV_PY) scripts/detect_drift.py --before data/processed/train.csv --after data/processed/test.csv
 
 docker-build:
 	docker build -t projet7-pipeline .

@@ -31,31 +31,27 @@ def main() -> None:
     ax.set_ylim(0, 7)
     ax.axis("off")
 
-    box(ax, (0.3, 5.6), 2.0, 0.8, "Culture\n(categoriel : crop)", color="#fde8d7")
-    box(ax, (0.3, 4.4), 2.0, 0.8, "Pays\n(categoriel : country)", color="#fde8d7")
-    box(ax, (0.3, 2.6), 2.4, 1.4, "Meteo (continu)\nrainfall_kaggle, rainfall_nasa,\navg_temp_kaggle, avg_temp_nasa,\npesticides_tonnes", color="#d7e8fd")
-    box(ax, (0.3, 0.9), 2.4, 1.2, "NDVI (continu)\nndvi_mean\n(simule par defaut)", color="#d7e8fd")
+    box(ax, (0.3, 4.9), 2.0, 1.5, "Comte (fips)\n(categoriel, ~99 valeurs,\nIowa)", color="#fde8d7")
+    box(ax, (0.3, 2.6), 2.4, 1.4, "Meteo (continu)\navg_temp_nasa,\nrainfall_mm_nasa", color="#d7e8fd")
+    box(ax, (0.3, 0.9), 2.4, 1.2, "NDVI (continu)\nndvi_04..ndvi_10\n(7 valeurs mensuelles,\nreel : Earth Engine/Sentinel-2)", color="#d7e8fd")
 
-    box(ax, (3.3, 5.6), 1.9, 0.8, "Embedding\ncrop (d=8)", color="#b7d6c2")
-    box(ax, (3.3, 4.4), 1.9, 0.8, "Embedding\ncountry (d=4)", color="#b7d6c2")
-    box(ax, (3.3, 2.6), 2.1, 1.4, "Encodeur meteo\nMLP dense\n(5 -> 16 -> 16)", color="#b7d6c2")
-    box(ax, (3.3, 0.9), 2.1, 1.2, "Encodeur NDVI\nMLP dense\n(1 -> 8)", color="#b7d6c2")
+    box(ax, (3.3, 4.9), 1.9, 1.5, "Embedding\ncomte (d=8)", color="#b7d6c2")
+    box(ax, (3.3, 2.6), 2.1, 1.4, "Encodeur meteo\nMLP dense\n(2 -> 16 -> 16)", color="#b7d6c2")
+    box(ax, (3.3, 0.9), 2.1, 1.2, "Encodeur NDVI\nMLP dense\n(7 -> 16)", color="#b7d6c2")
 
     box(ax, (3.3, 2.0), 2.1, 0.45, "masque_meteo (0/1)", color="#f6d6d6", fontsize=7.5)
     box(ax, (3.3, 0.5), 2.1, 0.3, "masque_ndvi (0/1)", color="#f6d6d6", fontsize=7.5)
 
-    box(ax, (6.3, 3.2), 2.3, 1.5, "Module de fusion\nFiLM(crop,country -> gamma,beta)\n+ GMU (porte apprise)\nsur [h_meteo ; h_ndvi]", color="#cdeac0")
+    box(ax, (6.3, 3.2), 2.3, 1.5, "Module de fusion\nFiLM(comte -> gamma,beta)\n+ GMU (porte apprise)\nsur [h_meteo ; h_ndvi]", color="#cdeac0")
 
     box(ax, (9.1, 3.4), 1.6, 1.0, "Tete MLP\n(dense -> 1)", color="#ffe0a3")
-    box(ax, (9.1, 5.0), 1.6, 0.8, "y_hat\n(rendement)", color="#ffd166", edgecolor="#b3261e")
+    box(ax, (9.1, 5.0), 1.6, 0.8, "y_hat\n(rendement, bu/acre)", color="#ffd166", edgecolor="#b3261e")
 
-    arrow(ax, (2.3, 6.0), (3.3, 6.0))
-    arrow(ax, (2.3, 4.8), (3.3, 4.8))
+    arrow(ax, (2.3, 5.6), (3.3, 5.6))
     arrow(ax, (2.7, 3.3), (3.3, 3.3))
     arrow(ax, (2.7, 1.5), (3.3, 1.5))
 
-    arrow(ax, (5.2, 6.0), (6.3, 4.4))
-    arrow(ax, (5.2, 4.8), (6.3, 4.2))
+    arrow(ax, (5.2, 5.6), (6.3, 4.3))
     arrow(ax, (5.4, 3.3), (6.3, 3.9))
     arrow(ax, (5.4, 1.5), (6.3, 3.5))
 
@@ -64,7 +60,7 @@ def main() -> None:
 
     ax.set_title(
         "Architecture de fusion intermediaire retenue (Partie B.3)\n"
-        "Encodeurs legers par modalite + FiLM (crop/country conditionnent la meteo/NDVI) + porte GMU",
+        "Encodeurs legers par modalite + FiLM (le comte conditionne la meteo/NDVI) + porte GMU",
         fontsize=11,
     )
 

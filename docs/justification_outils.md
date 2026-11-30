@@ -19,7 +19,8 @@ actives — voir plus bas).
 | Diagrammes d'architecture | matplotlib (boîtes/flèches, PNG) | Mermaid (mermaid-cli), Graphviz | `mermaid-cli` nécessite Node + Chromium (téléchargement lourd) et Graphviz un binaire système à installer. matplotlib est déjà une dépendance du projet et suffit pour des schémas boîtes/flèches simples. |
 | Dashboard de suivi (bonus) | Streamlit | Dash, Panel | Streamlit est le plus rapide à écrire pour une page de lecture seule (quelques fonctions `st.*`), déjà dans l'écosystème data du projet. |
 | Prototype de fusion (bonus B.4) | PyTorch | TensorFlow/Keras | PyTorch était déjà installé sur la machine et est l'outil utilisé en cours ; pas de bénéfice à changer pour ce prototype ponctuel. |
-| Collecte NDVI réelle (bonus) | `pystac-client` + `planetary-computer` + `rasterio` | API SentinelHub directe (code commenté dans le notebook Tâche 2) | Le notebook de la Tâche 2 prévoyait l'API SentinelHub, qui nécessite un compte Copernicus Data Space payant/à créer avec identifiants OAuth. Microsoft Planetary Computer expose le **même type de données Sentinel-2 L2A** via un catalogue STAC **public, sans compte ni clé obligatoire**, ce qui permet de réellement tester la collecte dans ce projet (voir `docs/explications.md`, étape 2). |
+| Rendement (réel) | API **USDA NASS QuickStats** | Dataset Kaggle statique (ancienne version) | Le Kaggle statique ne pouvait pas être étendu à de nouvelles années/comtés et ne permettait pas une vraie granularité par comté. USDA NASS QuickStats est une API publique officielle (gouvernement américain), gratuite, avec une clé personnelle simple à obtenir, et donne un vrai rendement par comté et par année — condition nécessaire pour avoir une collecte 100% réelle bout en bout. |
+| Collecte NDVI réelle | **Google Earth Engine** (`earthengine-api`) | `pystac-client` + `planetary-computer` + `rasterio` (ancienne version) | L'ancienne approche (Microsoft Planetary Computer) fonctionnait mais n'était pas directement compatible avec le flux de référence fourni pour ce projet (masquage par culture via `USDA/NASS/CDL`, agrégation par comté via `reduceRegions`), qui est nativement un script Earth Engine. Earth Engine est gratuit pour un usage recherche/non commercial, et permet de calculer directement des statistiques agrégées par zone (comté) côté serveur, sans télécharger et traiter des rasters bruts localement (plus simple et plus rapide que l'approche STAC + rasterio précédente pour ce cas d'usage précis). **Contrepartie** : nécessite un projet Google Cloud + un compte de service, authentification plus lourde à mettre en place qu'un simple abonnement API (Planetary Computer n'en demandait aucune). |
 
 ## Contrainte technique rencontrée : Windows Smart App Control
 
@@ -67,3 +68,25 @@ Smart App Control (il est utilisé depuis le début), donc cette forme d'invocat
 le blocage sans désactiver aucune protection. C'est pour cette raison que `Makefile`
 (`make pipeline`) et `dvc.yaml` (chaque `cmd:` de stage) utilisent systématiquement la forme
 `python -m <module>`, jamais le nom de commande nu.
+
+## Contrainte rencontrée : l'activation de l'API Earth Engine ne suffit pas
+
+Lors de la mise en place de la collecte NDVI réelle, activer l'API "Google Earth Engine API"
+dans la console Google Cloud (étape documentée par la plupart des tutoriels) **n'a pas suffi**.
+Deux étapes supplémentaires, non évidentes, ont été nécessaires pour obtenir un accès
+fonctionnel, découvertes directement via les messages d'erreur retournés par l'API (pas
+supposées à l'avance) :
+
+1. **Enregistrer le projet Google Cloud lui-même pour Earth Engine** (pas seulement activer
+   l'API) via `https://console.cloud.google.com/earth-engine/configuration?project=<ID>` —
+   sans cette étape, l'erreur est explicite : `"Project <ID> is not registered to use Earth
+   Engine."`.
+2. **Accorder au compte de service le rôle IAM "Éditeur de ressources Earth Engine (bêta)"**
+   (`roles/earthengine.writer`) — sans ce rôle, l'enregistrement du projet seul ne suffit pas :
+   l'erreur devient `"Permission 'earthengine.computations.create' denied on resource
+   'projects/<ID>'"`, qui pointe précisément vers le rôle IAM manquant plutôt que vers un
+   problème d'identifiants.
+
+Ces deux étapes ont été ajoutées explicitement à la procédure documentée dans `README.md`, pour
+qu'un tiers redéployant ce projet ne perde pas de temps à re-découvrir ces deux messages
+d'erreur à froid.

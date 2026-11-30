@@ -4,14 +4,18 @@ stages:
     deps:
       - src/ingestion/ingest_yield.py
       - src/common
-      - data/raw/yield_df.csv
     params:
       - configs/params.yaml:
-          - kaggle
-          - countries
+          - usda_nass
+          - region
+          - yield
+          - years
+          - sample
+          - seed
           - paths.yield_csv
           - paths.reports_dir
     outs:
+      - data/raw/corn_yield_usda_nass.csv
       - reports/ingest_yield_stats.json:
           cache: false
 
@@ -22,7 +26,7 @@ stages:
       - src/common
     params:
       - configs/params.yaml:
-          - countries
+          - region
           - years
           - sample
           - weather
@@ -41,7 +45,7 @@ stages:
       - src/common
     params:
       - configs/params.yaml:
-          - countries
+          - region
           - years
           - sample
           - seed
@@ -56,7 +60,7 @@ stages:
   validate_raw:
     cmd: python -m src.validation.validate_raw
     deps:
-      - data/raw/yield_df.csv
+      - data/raw/corn_yield_usda_nass.csv
       - data/raw/weather_nasa_power.csv
       - data/raw/ndvi_simulated.csv
       - src/validation
@@ -64,8 +68,8 @@ stages:
     params:
       - configs/params.yaml:
           - quality_thresholds
-          - countries
           - ndvi.source
+          - ndvi.months
     outs:
       - reports/validate_raw_stats.json:
           cache: false
@@ -73,14 +77,13 @@ stages:
   clean_yield:
     cmd: python -m src.preprocessing.clean_yield
     deps:
-      - data/raw/yield_df.csv
+      - data/raw/corn_yield_usda_nass.csv
       - src/preprocessing/clean_yield.py
       - src/common
       - reports/validate_raw_stats.json
     params:
       - configs/params.yaml:
           - quality_thresholds
-          - countries
           - paths.interim_dir
           - paths.reports_dir
     outs:
@@ -115,6 +118,7 @@ stages:
     params:
       - configs/params.yaml:
           - split
+          - ndvi.months
           - paths.train_csv
           - paths.val_csv
           - paths.test_csv
@@ -136,9 +140,8 @@ stages:
       - data/processed/test.csv
       - data/interim/merged.csv
       - data/interim/yield_clean.csv
-      - data/raw/yield_df.csv
+      - data/raw/corn_yield_usda_nass.csv
       - data/raw/weather_nasa_power.csv
       - data/raw/ndvi_simulated.csv
       - src
       - tests
-

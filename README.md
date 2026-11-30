@@ -1,14 +1,22 @@
 # Projet 7 — Surveillance agricole par télédétection
 
-Prédiction du rendement agricole à partir de trois sources multimodales : rendement
-tabulaire (Kaggle), météo (NASA POWER) et végétation (NDVI Sentinel-2, simulé par défaut,
-collecte réelle possible via Planetary Computer). Projet ING5 Data Science & IA — Module
-Deep Learning, Khedimi Yassine & Riahi Fedi.
+Prédiction du rendement du maïs (Iowa, USA) à partir de trois sources multimodales :
+rendement par comté (USDA NASS QuickStats), météo (NASA POWER) et végétation (NDVI
+Sentinel-2 via Google Earth Engine, masqué nuages + cultures). Projet ING5 Data Science & IA
+— Module Deep Learning, Khedimi Yassine & Riahi Fedi.
 
 Ce dépôt contient la **Tâche 3** : pipeline DataOps automatisé/testé/versionné (Partie A) et
 étude + architecture de fusion multimodale (Partie B). Voir `docs/` pour le détail de chaque
-partie, `docs/explications.md` pour le journal de bord étape par étape, et
-`docs/glossaire.md` pour les définitions des termes DataOps.
+partie.
+
+> **Changement de jeu de données (2026-11-29)** : ce projet utilisait initialement un jeu de
+> données Kaggle multi-pays (2008-2013) avec un NDVI simulé par bruit aléatoire. Il a été
+> remplacé par un jeu de données **réellement collecté, de bout en bout** : rendement du maïs
+> par comté (USDA NASS QuickStats, 273 lignes brutes), NDVI réel mensuel (Google Earth Engine /
+> Sentinel-2, masqué par culture et par nuages, 297 lignes), météo (NASA POWER), sur les comtés
+> de l'Iowa, 2019-2021. Les trois modalités ont été validées par exécution réelle (pas
+> seulement par le code) — voir `docs/DATA_CARD.md` pour le détail, les chiffres mesurés et une
+> anomalie détectée mais non totalement résolue (NDVI identique sur certains comtés).
 
 ## Installation
 
@@ -21,23 +29,58 @@ python -m venv .venv
 # source .venv/bin/activate && pip install -r requirements.txt   # Linux/Mac
 ```
 
-> **Note Windows (Smart App Control)** : si ta machine a le "Contrôle intelligent des
-> applications" activé (fréquent sur les PC d'école/entreprise récents), certaines versions
-> très récentes de `pydantic-core` et `rasterio` peuvent être bloquées au chargement
-> (`DLL load failed ... stratégie de contrôle d'application`). `requirements.txt` fixe déjà
-> des versions qui fonctionnent avec cette protection activée — voir
-> `docs/justification_outils.md` pour le diagnostic complet si le problème persiste.
+Copier `.env.example` en `.env` et renseigner les identifiants nécessaires à la collecte
+réelle (voir "Identifiants nécessaires pour la collecte réelle" ci-dessous) — ce fichier n'est
+jamais versionné.
 
-Copier `.env.example` en `.env` et renseigner les éventuels tokens (Kaggle, Planetary
-Computer) — ce fichier n'est jamais versionné.
+## Mode par défaut vs mode réel
+
+`configs/params.yaml` a `yield.source: real` et `ndvi.source: real` par défaut — le pipeline
+appelle réellement USDA NASS et Google Earth Engine, **à condition que `.env` soit renseigné**
+(voir ci-dessous). **Sans ces identifiants (ex. en CI, ou sur une machine fraîchement clonée),
+chaque module bascule automatiquement et silencieusement sur un repli simulé** (petit jeu de
+comtés fictifs, `region.fixture_fips`, valeurs par bruit contrôlé — jamais présentées comme
+réelles), pour ne jamais bloquer le pipeline. Le log indique toujours quelle source a
+effectivement été utilisée (`real` ou `simulated (fallback)`).
+
+## Identifiants nécessaires pour la collecte réelle
+
+| Source | Identifiant | Où l'obtenir |
+|---|---|---|
+| Rendement (USDA NASS QuickStats) | `NASS_KEY` | https://quickstats.nass.usda.gov/api → "Request an API Key" (clé reçue par email quasi instantanément) |
+| NDVI réel (Google Earth Engine) | Compte de service (`GEE_SERVICE_ACCOUNT_EMAIL`, `GEE_SERVICE_ACCOUNT_KEY_FILE`, `GEE_PROJECT`) | Voir procédure détaillée ci-dessous |
+| Météo (NASA POWER) | Aucun — API publique gratuite | — |
+
+### Procédure Google Earth Engine (validée, ~15-30 min)
+
+1. S'inscrire à Earth Engine : https://earthengine.google.com/signup/ (usage recherche/non
+   commercial, approbation quasi instantanée).
+2. Créer un projet Google Cloud (https://console.cloud.google.com/) et y **activer l'API
+   "Google Earth Engine API"** (Bibliothèque d'API).
+3. Créer un **compte de service** (IAM et administration → Comptes de service), puis une **clé
+   JSON** pour ce compte (onglet "Clés" → Ajouter une clé → JSON) — fichier à garder hors Git.
+4. **Enregistrer le projet** (pas juste le compte de service) pour Earth Engine :
+   `https://console.cloud.google.com/earth-engine/configuration?project=<ID_PROJET>` — étape
+   découverte en pratique, différente de ce que documente la procédure Earth Engine générique.
+5. Accorder au compte de service le rôle IAM **"Éditeur de ressources Earth Engine (bêta)"**
+   (IAM et administration → IAM → Accorder l'accès) — sans ce rôle, erreur
+   `Permission 'earthengine.computations.create' denied`.
+6. Remplir `.env` :
+   ```
+   GEE_SERVICE_ACCOUNT_EMAIL=<compte>@<projet>.iam.gserviceaccount.com
+   GEE_SERVICE_ACCOUNT_KEY_FILE=/chemin/vers/la/cle.json
+   GEE_PROJECT=<ID_PROJET>
+   ```
+
+Une fois `.env` renseigné, `make pipeline` utilise automatiquement les identifiants réels. En
+cas d'échec (quota, identifiants invalides...), repli automatique sur le mode simulé, jamais de
+blocage du pipeline.
 
 ## Récupérer les données
 
 Les données brutes/traitées sont suivies par **DVC**, pas par Git (jamais de CSV/images
 lourds dans Git). Le remote configuré pour ce projet est un simple **dossier local**
-(`dvc_remote_local/`, à la racine du dépôt, ignoré par Git) — gratuit, sans compte à créer,
-suffisant pour le volume de ce projet. La configuration est versionnée dans `.dvc/config`,
-donc `dvc pull` fonctionne directement après un clone :
+(`dvc_remote_local/`, à la racine du dépôt, ignoré par Git) :
 
 ```bash
 git clone <url-du-depot>
@@ -45,30 +88,17 @@ cd "Deep_learning project"
 dvc pull     # recupere data/ (raw/interim/processed) depuis dvc_remote_local/
 ```
 
-> Pour pointer vers un autre stockage (Google Drive, S3, dossier réseau partagé...) :
-> `dvc remote add -d localremote <nouvelle-url>` puis `dvc push`. Voir la doc DVC pour les
-> URL Google Drive (`gdrive://...`, nécessite une authentification OAuth une seule fois).
-
-Le fichier `data/raw/yield_df.csv` (export Kaggle statique) est versionné directement via
-`dvc add` (fichier `.dvc` dédié) : il n'est pas re-téléchargé à chaque exécution du pipeline,
-car nous n'avons pas configuré d'identifiants Kaggle dans cet environnement (voir
-`.env.example`). Si tu as un compte Kaggle, place `KAGGLE_USERNAME`/`KAGGLE_KEY` dans `.env`
-et supprime le fichier local : `src/ingestion/ingest_yield.py` le re-téléchargera
-automatiquement.
-
 ## Exécuter le pipeline
 
 ```bash
-make pipeline      # equivalent a : .venv/Scripts/python -m dvc repro
-make test          # pytest (27 tests)
+make pipeline      # equivaut a : .venv/Scripts/python -m dvc repro
+make test          # pytest (33 tests)
 make lint          # ruff
 ```
 
 `dvc repro` reconstruit tout le pipeline (ingestion → validation → nettoyage → alignement →
 découpage → tests de qualité) **en une seule commande**, et ne rejoue que les étapes dont une
-dépendance (code, données ou paramètre) a changé — vérifié concrètement : changer
-`configs/params.yaml: split.train_years` ne relance que les étapes `split` et `test`, pas les
-étapes d'ingestion/nettoyage/alignement en amont (voir `docs/explications.md`, étape 8).
+dépendance (code, données ou paramètre) a changé.
 
 ```bash
 .venv/Scripts/python -m dvc dag        # visualiser le graphe des etapes
@@ -82,52 +112,21 @@ configs/        parametres externalises (params.yaml) — aucun chemin/seuil cod
 data/           raw/ interim/ processed/ — suivi par DVC, ignore par Git
 src/
   common/       config, logging, graines aleatoires, rapports de stats partages
-  ingestion/    un module par modalite (rendement, meteo, NDVI simule/reel)
+  ingestion/    un module par modalite (rendement USDA NASS, meteo NASA POWER, NDVI Earth Engine)
   validation/   schemas et controles qualite (Pandera)
-  preprocessing/ nettoyage, decoupage train/val/test sans fuite
-  alignment/    jointure des modalites par cle (country, year)
+  preprocessing/ nettoyage, decoupage train/val/test par comte (sans fuite)
+  alignment/    jointure des modalites par cle (fips, year)
   fusion/       module de fusion multimodale (Partie B)
 tests/          tests unitaires + tests de qualite des donnees
-docs/           rapport, data card, glossaire, justification des outils, journal d'etapes
+docs/           rapport, data card, justification des outils, etude de fusion
 reports/        statistiques et rapport qualite generes automatiquement (non versionnes)
 scripts/        utilitaires (demo d'echec controle, detection de derive, rapport qualite)
-app/            dashboard Streamlit de suivi du pipeline (bonus)
+app/            dashboard Streamlit de suivi du pipeline + ajout de nouvelles donnees (bonus)
 ```
-
-## État d'avancement (mis à jour à chaque étape)
-
-| Étape du plan | Statut |
-|---|---|
-| 0. Init dépôt Git | Fait |
-| 1. Arborescence + config externalisée | Fait |
-| 2. Modules d'ingestion | Fait |
-| 3. Validation des données brutes (Pandera) | Fait |
-| 4. Nettoyage du rendement | Fait |
-| 5. Alignement des modalités | Fait |
-| 6. Découpage train/val/test sans fuite | Fait |
-| 7. Tests de qualité (27 tests) + démo d'échec contrôlé | Fait |
-| 8. DVC + orchestration (`dvc repro` en une commande) | Fait |
-| 9. Intégration continue (GitHub Actions) | Fait |
-| 10. Traçabilité (logs, rapports, data card) | Fait |
-| 11. Anticiper la suite (fusion, MLflow) | Fait |
-| 12. Justification des outils | Fait |
-| 13. Bonus (Docker, rapport HTML, dérive, CI planifiée, dashboard) | Fait |
-| 14-17. Partie B — étude et architecture de fusion (+ prototype PyTorch) | Fait |
-| 18. Rapport PDF final (`docs/rapport/rapport.pdf`) | Fait |
-| 19. Démo, glossaire, synthèse finale | Fait |
-
-**Toutes les étapes du plan sont faites.** Voir `docs/explications.md` pour le détail complet
-étape par étape (ce qui a été fait, pourquoi, et les bugs réellement rencontrés et corrigés
-en cours de route), et `docs/synthese_finale.md` pour le bilan exigence → fichier → statut,
-ce qu'il reste à vérifier côté utilisateur, et les limites connues du projet.
 
 ## Documents clés
 
-- `docs/explications.md` — journal de bord complet, étape par étape
-- `docs/DATA_CARD.md` — sources, licences, volumes, biais connus
-- `docs/justification_outils.md` — pourquoi chaque outil a été choisi
-- `docs/partie_B_fusion.md` — étude de fusion multimodale et architecture proposée
-- `docs/rapport/rapport.pdf` — rapport final (10 pages)
-- `docs/plan_demo.md` — script de démonstration orale
-- `docs/glossaire.md` — vocabulaire DataOps/fusion en français simple
-- `docs/synthese_finale.md` — bilan exigence → fichier → statut, actions restantes, limites
+- `docs/DATA_CARD.md` — sources, licences, volumes, biais connus, limites de la collecte reelle
+- `docs/justification_outils.md` — pourquoi chaque outil a ete choisi
+- `docs/partie_B_fusion.md` — etude de fusion multimodale et architecture proposee
+- `docs/rapport/rapport.pdf` — rapport final

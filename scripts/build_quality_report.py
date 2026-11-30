@@ -60,35 +60,34 @@ TEMPLATE = """<!DOCTYPE html>
 </tr>
 {% endfor %}
 </table>
-<p style="font-size:0.85rem;color:#555;">Note : les taux eleves sur <code>clean_yield</code>
-et <code>align</code> ne sont pas des anomalies de qualite — ils reflètent le filtrage
-volontaire aux 4 pays configures (<code>clean_yield</code>) et la restriction aux annees
-communes aux 3 modalites (<code>align</code>), voir <code>docs/DATA_CARD.md</code>.</p>
+<p style="font-size:0.85rem;color:#555;">Note : le taux de rejet sur <code>align</code>
+reflète la restriction aux comtes/annees communs au rendement et au NDVI (la meteo est
+jointe sur l'annee seule, voir <code>docs/DATA_CARD.md</code>).</p>
 
-<h2>Decoupage train/val/test</h2>
+<h2>Decoupage train/val/test (par comte)</h2>
 <table>
-<tr><th>Ensemble</th><th>Lignes</th><th>Annees</th></tr>
-<tr><td>train</td><td>{{ split.n_train }}</td><td>{{ split.train_years }}</td></tr>
-<tr><td>val</td><td>{{ split.n_val }}</td><td>{{ split.val_years }}</td></tr>
-<tr><td>test</td><td>{{ split.n_test }}</td><td>{{ split.test_years }}</td></tr>
+<tr><th>Ensemble</th><th>Lignes</th><th>Comtes (fips)</th></tr>
+<tr><td>train</td><td>{{ split.n_train }}</td><td>{{ split.train_entities }}</td></tr>
+<tr><td>val</td><td>{{ split.n_val }}</td><td>{{ split.val_entities }}</td></tr>
+<tr><td>test</td><td>{{ split.n_test }}</td><td>{{ split.test_entities }}</td></tr>
 </table>
 
 <h2>Distributions (dataset final fusionne)</h2>
 <div class="figures">
   <img src="figures/dist_yield.png" alt="Distribution du rendement">
-  <img src="figures/dist_ndvi.png" alt="Distribution du NDVI">
-  <img src="figures/dist_weather.png" alt="Comparaison meteo Kaggle vs NASA">
-  <img src="figures/countries_crops.png" alt="Repartition pays/cultures">
+  <img src="figures/dist_ndvi.png" alt="Distribution du NDVI (juillet)">
+  <img src="figures/dist_weather.png" alt="Distribution de la temperature">
+  <img src="figures/yield_by_county.png" alt="Rendement par comte">
 </div>
 
-<h2>Couverture de l'alignement (cles country/year)</h2>
-<p>{{ align.n_keys_common }} cles communes aux 3 modalites (sur
-{{ align.n_keys_yield }} cote rendement, {{ align.n_keys_weather }} cote meteo,
-{{ align.n_keys_ndvi }} cote NDVI).</p>
-<p>Cles meteo perdues sans correspondance : {{ align.keys_lost_from_weather|length }}.
+<h2>Couverture de l'alignement (cles fips/year)</h2>
+<p>{{ align.n_keys_common }} cles communes au rendement et au NDVI (sur
+{{ align.n_keys_yield }} cote rendement, {{ align.n_keys_ndvi }} cote NDVI).</p>
+<p>Cles rendement perdues sans correspondance NDVI : {{ align.keys_lost_from_yield|length }}.
 Cles NDVI perdues : {{ align.keys_lost_from_ndvi|length }}.
-{% if align.keys_lost_from_weather|length == 0 and align.keys_lost_from_ndvi|length == 0 %}
-<span class="ok">Aucune perte cote meteo/NDVI (le bug "cle perdue silencieusement" de la Tache 2 est corrige).</span>
+Annees sans meteo correspondante : {{ align.years_missing_weather|length }}.
+{% if align.keys_lost_from_yield|length == 0 and align.keys_lost_from_ndvi|length == 0 and align.years_missing_weather|length == 0 %}
+<span class="ok">Aucune perte de cle, toutes les modalites couvrent le meme perimetre.</span>
 {% endif %}</p>
 
 <footer>Rapport genere automatiquement par scripts/build_quality_report.py — a chaque execution du pipeline.</footer>
@@ -109,39 +108,42 @@ def load_stage_report(reports_dir: Path, stage: str) -> dict:
 
 def build_figures(params: dict, figures_dir: Path) -> None:
     figures_dir.mkdir(parents=True, exist_ok=True)
-    df = pd.read_csv(params["paths"]["merged_csv"])
+    df = pd.read_csv(params["paths"]["merged_csv"], dtype={"fips": str})
 
     plt.figure(figsize=(5, 3.5))
-    df["yield_hg_ha"].hist(bins=30, color="#2d6a4f")
-    plt.title("Distribution du rendement (hg/ha)")
-    plt.xlabel("yield_hg_ha")
+    df["yield_bu_ac"].hist(bins=30, color="#2d6a4f")
+    plt.title("Distribution du rendement (bu/acre, mais)")
+    plt.xlabel("yield_bu_ac")
     plt.tight_layout()
     plt.savefig(figures_dir / "dist_yield.png", dpi=110)
     plt.close()
 
+    ndvi_mid_season_col = "ndvi_07" if "ndvi_07" in df.columns else next(
+        (c for c in df.columns if c.startswith("ndvi_")), None
+    )
     plt.figure(figsize=(5, 3.5))
-    df["ndvi_mean"].hist(bins=20, color="#52b788")
-    plt.title("Distribution du NDVI (SIMULE si ndvi.source=simulated)")
-    plt.xlabel("ndvi_mean")
+    if ndvi_mid_season_col:
+        df[ndvi_mid_season_col].dropna().hist(bins=20, color="#52b788")
+    plt.title(f"Distribution du NDVI ({ndvi_mid_season_col}, SIMULE si ndvi.source=simulated)")
+    plt.xlabel(ndvi_mid_season_col or "ndvi")
     plt.tight_layout()
     plt.savefig(figures_dir / "dist_ndvi.png", dpi=110)
     plt.close()
 
     plt.figure(figsize=(5, 3.5))
-    plt.scatter(df["avg_temp_kaggle"], df["avg_temp_nasa"], alpha=0.4, s=12, color="#1b4332")
-    plt.xlabel("avg_temp_kaggle")
-    plt.ylabel("avg_temp_nasa")
-    plt.title("Temperature : Kaggle vs NASA POWER")
+    df["avg_temp_nasa"].hist(bins=20, color="#1b4332")
+    plt.xlabel("avg_temp_nasa")
+    plt.title("Distribution de la temperature annuelle (NASA POWER)")
     plt.tight_layout()
     plt.savefig(figures_dir / "dist_weather.png", dpi=110)
     plt.close()
 
-    plt.figure(figsize=(5, 3.5))
-    df.groupby("country")["crop"].nunique().plot(kind="bar", color="#74c69d")
-    plt.title("Nombre de cultures distinctes par pays")
-    plt.ylabel("n_cultures")
+    plt.figure(figsize=(6, 3.5))
+    df.groupby("fips")["yield_bu_ac"].mean().sort_values().plot(kind="bar", color="#74c69d")
+    plt.title("Rendement moyen par comte (fips)")
+    plt.ylabel("yield_bu_ac (moyenne)")
     plt.tight_layout()
-    plt.savefig(figures_dir / "countries_crops.png", dpi=110)
+    plt.savefig(figures_dir / "yield_by_county.png", dpi=110)
     plt.close()
 
 

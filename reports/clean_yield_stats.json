@@ -1,8 +1,8 @@
 {
   "stage": "clean_yield",
-  "n_in": 28242,
-  "n_out": 5445,
-  "rejection_rate": 0.8072,
-  "n_duplicates_removed": 2310,
+  "n_in": 273,
+  "n_out": 267,
+  "rejection_rate": 0.022,
+  "n_duplicates_removed": 0,
   "missing_rows_ratio": 0.0
 }

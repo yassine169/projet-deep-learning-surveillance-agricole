@@ -8,24 +8,24 @@ import pandas as pd
 from src.preprocessing.split import compute_normalization_stats, split_by_year
 
 
-def test_no_year_overlap_between_splits(df_train, df_val, df_test):
-    years_train = set(df_train["year"].unique())
-    years_val = set(df_val["year"].unique())
-    years_test = set(df_test["year"].unique())
+def test_no_fips_overlap_between_splits(df_train, df_val, df_test):
+    fips_train = set(df_train["fips"].unique())
+    fips_val = set(df_val["fips"].unique())
+    fips_test = set(df_test["fips"].unique())
 
-    assert not (years_train & years_val), f"Annees communes train/val : {years_train & years_val}"
-    assert not (years_train & years_test), f"Annees communes train/test : {years_train & years_test}"
-    assert not (years_val & years_test), f"Annees communes val/test : {years_val & years_test}"
+    assert not (fips_train & fips_val), f"Comtes communs train/val : {fips_train & fips_val}"
+    assert not (fips_train & fips_test), f"Comtes communs train/test : {fips_train & fips_test}"
+    assert not (fips_val & fips_test), f"Comtes communs val/test : {fips_val & fips_test}"
 
 
 def test_split_by_year_raises_on_overlapping_config():
-    df = pd.DataFrame({"year": [2008, 2009, 2010], "country": ["France"] * 3})
+    df = pd.DataFrame({"year": [2019, 2020, 2021], "fips": ["19900"] * 3})
     bad_params = {
         "split": {
             "strategy": "by_year",
-            "train_years": [2008, 2009],
-            "val_years": [2009],
-            "test_years": [2010],
+            "train_years": [2019, 2020],
+            "val_years": [2020],
+            "test_years": [2021],
         }
     }
     import logging
@@ -34,7 +34,7 @@ def test_split_by_year_raises_on_overlapping_config():
         split_by_year(df, bad_params, logging.getLogger("test"))
         assert False, "Un chevauchement d'annees entre splits aurait du lever une erreur."
     except ValueError as exc:
-        assert "2009" in str(exc)
+        assert "2020" in str(exc)
 
 
 def test_normalization_stats_file_exists_and_is_train_only(params, df_train):
@@ -51,11 +51,11 @@ def test_normalization_stats_file_exists_and_is_train_only(params, df_train):
         )
 
 
-def test_same_country_year_crop_not_split_across_sets(df_train, df_val, df_test):
-    key_cols = ["country", "year", "crop"]
-    keys_train = set(map(tuple, df_train[key_cols].values.tolist()))
-    keys_val = set(map(tuple, df_val[key_cols].values.tolist()))
-    keys_test = set(map(tuple, df_test[key_cols].values.tolist()))
+def test_same_fips_not_split_across_sets(df_train, df_val, df_test):
+    keys_train = set(df_train["fips"].unique())
+    keys_val = set(df_val["fips"].unique())
+    keys_test = set(df_test["fips"].unique())
 
-    assert not (keys_train & keys_val), "Des triplets (pays, annee, culture) sont partages entre train et val."
-    assert not (keys_train & keys_test), "Des triplets (pays, annee, culture) sont partages entre train et test."
+    assert not (keys_train & keys_val), "Des comtes sont partages entre train et val."
+    assert not (keys_train & keys_test), "Des comtes sont partages entre train et test."
+    assert not (keys_val & keys_test), "Des comtes sont partages entre val et test."

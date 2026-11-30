@@ -8,7 +8,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.common.config import load_params
 
@@ -18,6 +19,26 @@ STAGE_ORDER = [
     "ingest_yield", "ingest_weather", "ingest_ndvi",
     "validate_raw", "clean_yield", "align", "split",
 ]
+
+UPLOAD_KIND_BY_EXT = {
+    "csv": "tabulaire",
+    "json": "tabulaire / texte",
+    "png": "image",
+    "jpg": "image",
+    "jpeg": "image",
+    "tif": "image",
+    "tiff": "image",
+    "txt": "texte",
+    "md": "texte",
+    "wav": "audio",
+    "mp3": "audio",
+}
+
+STAGE_DIR_PARAM = {
+    "raw": "raw_dir",
+    "interim": "interim_dir",
+    "processed": "processed_dir",
+}
 
 
 @st.cache_data(ttl=10)
@@ -43,14 +64,49 @@ def run_tests_readonly() -> tuple[bool, str]:
     return result.returncode == 0, result.stdout[-3000:]
 
 
+def run_dvc_add(path: Path) -> tuple[bool, str]:
+    result = subprocess.run(
+        [sys.executable, "-m", "dvc", "add", str(path)],
+        capture_output=True, text=True, timeout=60, cwd=PROJECT_ROOT,
+    )
+    return result.returncode == 0, (result.stdout + result.stderr)[-2000:]
+
+
+def run_pipeline() -> tuple[bool, str]:
+    result = subprocess.run(
+        [sys.executable, "-m", "dvc", "repro"],
+        capture_output=True, text=True, timeout=600, cwd=PROJECT_ROOT,
+    )
+    return result.returncode == 0, (result.stdout + result.stderr)[-5000:]
+
+
+def preview_uploaded_file(uploaded_file) -> None:
+    ext = uploaded_file.name.rsplit(".", 1)[-1].lower()
+    if ext == "csv":
+        df = pd.read_csv(uploaded_file)
+        st.dataframe(df.head(20), use_container_width=True)
+        st.caption(f"{df.shape[0]} lignes, {df.shape[1]} colonnes")
+    elif ext in {"png", "jpg", "jpeg", "tif", "tiff"}:
+        st.image(uploaded_file, caption=uploaded_file.name, use_container_width=True)
+    elif ext in {"wav", "mp3"}:
+        st.audio(uploaded_file)
+    elif ext == "json":
+        st.json(json.loads(uploaded_file.read().decode("utf-8")))
+    elif ext in {"txt", "md"}:
+        st.text(uploaded_file.read().decode("utf-8", errors="replace")[:3000])
+    else:
+        st.warning(f"Aperçu non disponible pour .{ext} — le fichier sera quand même sauvegardé tel quel.")
+    uploaded_file.seek(0)
+
+
 def main() -> None:
     params = load_params()
     reports_dir = params["paths"]["reports_dir"]
 
     st.title("Suivi du pipeline DataOps — Projet 7")
     st.caption(
-        "Dashboard en lecture seule : affiche l'etat du pipeline deja execute. "
-        "Pour relancer le pipeline, utiliser `make pipeline` (dvc repro)."
+        "Affiche l'etat du pipeline deja execute, et permet d'ajouter de nouvelles donnees "
+        "(tous types de fichiers) puis de relancer le pipeline directement depuis cette page."
     )
 
     reports = load_reports(reports_dir)
@@ -79,17 +135,21 @@ def main() -> None:
     else:
         st.warning("Aucun rapport trouve - lance `make pipeline` d'abord.")
 
-    st.subheader("Cohérence de l'alignement (country, year)")
+    st.subheader("Cohérence de l'alignement (fips, year)")
     align = reports.get("align")
     if align:
         c1, c2 = st.columns(2)
-        c1.metric("Cles communes aux 3 modalites", align.get("n_keys_common"))
-        n_lost = len(align.get("keys_lost_from_weather", [])) + len(align.get("keys_lost_from_ndvi", []))
-        c2.metric("Cles meteo/NDVI perdues sans trace", n_lost, delta_color="inverse")
+        c1.metric("Cles (fips, year) communes rendement/NDVI", align.get("n_keys_common"))
+        n_lost = (
+            len(align.get("keys_lost_from_yield", []))
+            + len(align.get("keys_lost_from_ndvi", []))
+            + len(align.get("years_missing_weather", []))
+        )
+        c2.metric("Cles rendement/NDVI perdues + annees sans meteo", n_lost, delta_color="inverse")
         if n_lost == 0:
-            st.success("Aucune perte de cle meteo/NDVI non comptee.")
+            st.success("Aucune perte de cle rendement/NDVI, toutes les annees ont leur meteo.")
         else:
-            st.error(f"{n_lost} cle(s) meteo/NDVI perdue(s) - voir reports/align_stats.json")
+            st.error(f"{n_lost} cle(s)/annee(s) perdue(s) - voir reports/align_stats.json")
 
     st.subheader("Tests de qualité")
     if st.button("Relancer les tests (pytest) et afficher le résultat"):
@@ -117,6 +177,55 @@ def main() -> None:
     if data_card_path.exists():
         with st.expander("Voir docs/DATA_CARD.md"):
             st.markdown(data_card_path.read_text(encoding="utf-8"))
+
+    st.divider()
+    st.subheader("Ajouter de nouvelles données (tous types de fichiers, à n'importe quelle étape)")
+    st.caption(
+        "CSV, images (png/jpg/tif), audio (wav/mp3), texte (txt/md/json)... "
+        "Si le fichier remplace une des 3 sources déjà connues du pipeline (rendement, météo, NDVI), "
+        "relancer `dvc repro` ci-dessous l'intègre automatiquement, en ne rejouant que les étapes "
+        "impactées. Pour un type de donnée totalement nouveau (encore non branché sur le pipeline), "
+        "le fichier est bien sauvegardé et prévisualisé ici, mais il faudra écrire un nouveau module "
+        "dans `src/ingestion/` (+ un stage dans `dvc.yaml`) pour l'intégrer à l'automatisation."
+    )
+
+    stage_choice = st.selectbox("À quelle étape ajouter ce fichier ?", list(STAGE_DIR_PARAM.keys()))
+    target_dir = PROJECT_ROOT / params["paths"][STAGE_DIR_PARAM[stage_choice]]
+
+    uploaded = st.file_uploader("Déposer un fichier", type=list(UPLOAD_KIND_BY_EXT.keys()))
+
+    if uploaded is not None:
+        ext = uploaded.name.rsplit(".", 1)[-1].lower()
+        kind = UPLOAD_KIND_BY_EXT.get(ext, "inconnu")
+        st.write(f"Fichier reçu : **{uploaded.name}** ({kind}, {uploaded.size / 1024:.1f} Ko)")
+        preview_uploaded_file(uploaded)
+
+        if st.button(f"Enregistrer dans {target_dir}/"):
+            target_dir.mkdir(parents=True, exist_ok=True)
+            dest = target_dir / uploaded.name
+            with open(dest, "wb") as f:
+                f.write(uploaded.getbuffer())
+            st.success(f"Fichier sauvegardé : {dest}")
+
+            if stage_choice == "raw":
+                ok, out = run_dvc_add(dest)
+                if ok:
+                    st.success(
+                        "`dvc add` effectué — pense à committer le fichier .dvc généré avec Git "
+                        "(le vrai fichier reste suivi par DVC, jamais par Git directement)."
+                    )
+                else:
+                    st.warning("`dvc add` a échoué (le fichier reste sauvegardé sur disque normalement) :")
+                    st.code(out, language="text")
+
+    st.caption("Une fois les nouvelles données en place, relance le pipeline complet :")
+    if st.button("Relancer tout le pipeline maintenant (dvc repro)"):
+        with st.spinner("Exécution de `dvc repro`... (peut prendre un moment)"):
+            ok, out = run_pipeline()
+        (st.success if ok else st.error)(
+            "Pipeline relancé avec succès." if ok else "Le pipeline a échoué — voir le détail ci-dessous."
+        )
+        st.code(out, language="text")
 
 
 if __name__ == "__main__":

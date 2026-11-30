@@ -27,13 +27,14 @@ def test_weather_schema_rejects_aberrant_temperature(df_weather, params):
 
 def test_ndvi_schema_rejects_out_of_range_value(df_ndvi, params):
     df_bad = df_ndvi.copy()
-    df_bad.loc[0, "ndvi_mean"] = 5.0
+    first_ndvi_col = [c for c in df_bad.columns if c.startswith("ndvi_")][0]
+    df_bad.loc[0, first_ndvi_col] = 5.0
     with pytest.raises(SchemaErrors):
         build_ndvi_schema(params).validate(df_bad, lazy=True)
 
 
-def test_weather_schema_rejects_unknown_country(df_weather, params):
-    df_bad = df_weather.copy()
-    df_bad.loc[0, "country"] = "Pays Imaginaire"
+def test_yield_schema_rejects_bad_fips_length(df_yield_raw, params):
+    df_bad = df_yield_raw.copy()
+    df_bad.loc[0, "fips"] = "1"
     with pytest.raises(SchemaErrors):
-        build_weather_schema(params).validate(df_bad, lazy=True)
+        build_yield_raw_schema(params).validate(df_bad, lazy=True)

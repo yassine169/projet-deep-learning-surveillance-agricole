@@ -19,9 +19,8 @@ STAGE = "ingest_weather"
 NASA_POWER_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 
 
-def _cache_path(cache_dir: Path, country: str, year: int) -> Path:
-    safe_country = country.replace(" ", "_")
-    return cache_dir / f"weather_{safe_country}_{year}.json"
+def _cache_path(cache_dir: Path, lat: float, lon: float, year: int) -> Path:
+    return cache_dir / f"weather_{lat}_{lon}_{year}.json"
 
 
 def aggregate_weather_values(temp_by_day: dict, rain_by_day: dict, missing_value: float) -> dict:
@@ -43,7 +42,7 @@ def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, log
     weather_cfg = params["weather"]
     cache_dir = Path(params["paths"]["cache_dir"])
     cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_file = _cache_path(cache_dir, f"{lat}_{lon}", year)
+    cache_file = _cache_path(cache_dir, lat, lon, year)
 
     if cache_file.exists():
         logger.debug("Cache meteo trouve : %s", cache_file)
@@ -95,22 +94,26 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     logger = get_logger(STAGE, params)
 
     years = get_years(params)
-    countries = params["countries"]
+    lat, lon = params["region"]["fixture_centroid"]
     pause_s = params["weather"]["pause_between_calls_s"]
+
+    logger.info(
+        "Meteo calculee a l'echelle de l'Etat (un point representatif de l'Iowa, lat=%s lon=%s), "
+        "pas par comte -- simplification assumee et documentee (docs/DATA_CARD.md).",
+        lat, lon,
+    )
 
     records = []
     n_errors = 0
-    for country, (lat, lon) in countries.items():
-        for year in years:
-            try:
-                stats = fetch_nasa_power_yearly(lat, lon, year, params, logger)
-                stats["country"] = country
-                stats["year"] = year
-                records.append(stats)
-            except Exception as exc:
-                n_errors += 1
-                logger.error("Abandon pour %s/%s apres echecs repetes : %s", country, year, exc)
-            time.sleep(pause_s)
+    for year in years:
+        try:
+            stats = fetch_nasa_power_yearly(lat, lon, year, params, logger)
+            stats["year"] = year
+            records.append(stats)
+        except Exception as exc:
+            n_errors += 1
+            logger.error("Abandon pour l'annee %s apres echecs repetes : %s", year, exc)
+        time.sleep(pause_s)
 
     df_weather = pd.DataFrame(records)
     out_path = Path(params["paths"]["weather_csv"])
@@ -118,13 +121,12 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     df_weather.to_csv(out_path, index=False)
     logger.info("Meteo sauvegardee : %s (%d lignes, %d echecs)", out_path, len(df_weather), n_errors)
 
-    n_expected = len(countries) * len(years)
     write_stage_report(
         params["paths"]["reports_dir"],
         STAGE,
-        n_in=n_expected,
+        n_in=len(years),
         n_out=len(df_weather),
-        extra={"n_errors": n_errors, "countries": list(countries.keys()), "years": years},
+        extra={"n_errors": n_errors, "years": years},
     )
     return df_weather
 

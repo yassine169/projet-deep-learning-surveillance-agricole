@@ -11,7 +11,7 @@ paths:
   logs_dir: logs
   cache_dir: .cache_api
 
-  yield_csv: data/raw/yield_df.csv
+  yield_csv: data/raw/corn_yield_usda_nass.csv
   weather_csv: data/raw/weather_nasa_power.csv
   ndvi_csv: data/raw/ndvi_simulated.csv
   ndvi_real_csv: data/raw/ndvi_sentinel2_real.csv
@@ -21,18 +21,54 @@ paths:
   val_csv: data/processed/val.csv
   test_csv: data/processed/test.csv
 
-kaggle:
-  dataset_slug: "patelris/crop-yield-prediction-dataset"
+region:
+  state_alpha: "IA"
+  state_fips: "19"
+  counties_collection: "TIGER/2018/Counties"
+  # Comtes fictifs (fips hors plage reelle Iowa 190xx) utilises quand yield.source/ndvi.source
+  # sont "simulated" -- permet de faire tourner tout le pipeline sans aucun identifiant
+  # (NASS_KEY, compte de service Earth Engine), comme le NDVI simule l'etait deja avant.
+  fixture_fips:
+    ["19900", "19901", "19902", "19903", "19904", "19905", "19906", "19907", "19908", "19909"]
+  fixture_centroid: [41.6, -93.6]  # zone generale Iowa (Des Moines), pour la meteo simulee
 
-countries:
-  France: [46.6, 2.2]
-  India: [22.9, 79.0]
-  Brazil: [-10.3, -53.2]
-  Tunisia: [33.9, 9.5]
+usda_nass:
+  base_url: "https://quickstats.nass.usda.gov/api/api_GET/"
+  commodity_desc: "CORN"
+  statisticcat_desc: "YIELD"
+  agg_level_desc: "COUNTY"
+  short_desc: "CORN, GRAIN - YIELD, MEASURED IN BU / ACRE"
+  request_timeout_s: 30
+
+yield:
+  source: real  # simulated | real (real = appel USDA NASS QuickStats, necessite NASS_KEY)
+  simulated:
+    mean: 170.0
+    std: 25.0
+    clip_min: 60.0
+    clip_max: 260.0
 
 years:
-  full: [2008, 2009, 2010, 2011, 2012, 2013]
-  sample: [2012, 2013]
+  full: [2019, 2020, 2021]
+  sample: [2021]
+
+ndvi:
+  source: real  # simulated | real (real = Google Earth Engine, necessite un compte de service)
+  months: [4, 5, 6, 7, 8, 9, 10]
+  simulated:
+    mean: 0.55
+    std: 0.12
+    clip_min: 0.05
+    clip_max: 0.9
+  real:
+    gee_project: "projet7-sentinel"
+    s2_collection: "COPERNICUS/S2_SR_HARMONIZED"
+    cdl_collection_template: "USDA/NASS/CDL/{year}"
+    corn_cdl_code: 1
+    scl_cloud_classes: [3, 8, 9, 10, 11]
+    scale: 10
+    tile_scale: 4
+    max_null_ratio_per_county: 0.5
 
 weather:
   parameters: "T2M,PRECTOTCORR"
@@ -43,38 +79,31 @@ weather:
   backoff_base_s: 1.5
   pause_between_calls_s: 0.5
 
-ndvi:
-  source: simulated
-  simulated:
-    mean: 0.55
-    std: 0.08
-    clip_min: 0.2
-    clip_max: 0.9
-  real:
-    stac_url: "https://planetarycomputer.microsoft.com/api/stac/v1"
-    collection: "sentinel-2-l2a"
-    max_cloud_cover_pct: 30
-    half_bbox_deg: 0.15
-    bands: ["B04", "B08", "SCL"]
-    scl_cloud_classes: [8, 9, 10]
-
 quality_thresholds:
   max_missing_ratio: 0.0
   max_duplicate_ratio: 0.0
   yield_min: 0
-  yield_max: 1000000
+  yield_max: 300
   ndvi_min: -1.0
   ndvi_max: 1.0
+  ndvi_max_null_ratio: 0.3
+  # Seuil eleve de maniere assumee : une anomalie reelle a ete detectee et investiguee (des
+  # groupes de comtes partagent des valeurs NDVI identiques au 15e chiffre pres malgre des
+  # pixels de mais distincts et nombreux, cause non elucidee -- voir docs/DATA_CARD.md).
+  # Mesure reelle sur le dataset fusionne final : 48.48%. Seuil fixe a 0.55 (marge au-dessus
+  # de la mesure) pour que ce test serve a detecter une AGGRAVATION future, pas a la cacher.
+  ndvi_max_duplicate_ratio: 0.55
   temp_min_c: -30
-  temp_max_c: 55
+  temp_max_c: 45
   rainfall_min_mm: 0
-  rainfall_max_mm: 10000
+  rainfall_max_mm: 3000
 
 split:
-  strategy: "by_year"
-  train_years: [2008, 2009, 2010, 2011]
-  val_years: [2012]
-  test_years: [2013]
+  strategy: "by_entity"
+  entity_column: "fips"
+  train_fraction: 0.7
+  val_fraction: 0.15
+  test_fraction: 0.15
 
 mlflow:
   tracking_uri: "sqlite:///mlflow.db"

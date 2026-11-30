@@ -8,30 +8,29 @@
 
 ## 1. Introduction et rappel du projet
 
-Le projet 7 vise à prédire le rendement agricole (et, à terme, un niveau de stress hydrique)
-à partir de données multimodales : rendement tabulaire historique, données météo et indice de
-végétation satellite. La Tâche 1 a identifié les sources de collecte (Kaggle, NASA POWER,
-Copernicus Sentinel-2) et l'architecture de deep learning envisagée (CNN pour l'image, réseau
-dense/LSTM pour la météo, fusion des deux). La Tâche 2 a implémenté, dans un notebook unique,
-la collecte et la fusion de ces trois sources, produisant un premier jeu de données propre
-(1 427 lignes).
+Le projet 7 vise à prédire le rendement agricole à partir de données multimodales : rendement
+tabulaire historique, données météo et indice de végétation satellite. La Tâche 1 a identifié
+les sources de collecte et l'architecture de deep learning envisagée. La Tâche 2 a implémenté,
+dans un notebook, une première collecte et fusion de ces trois sources.
 
-Ce notebook, bien que fonctionnel, ne respectait aucun des principes DataOps attendus pour la
-suite du projet : aucune étape testée, aucun paramètre externalisé, aucune donnée versionnée,
-aucune reproductibilité garantie. La **Tâche 3** a deux objectifs complémentaires, traités dans
-ce rapport :
+Une première version de ce rapport s'appuyait sur un jeu de données Kaggle multi-pays
+(2008-2013) avec un NDVI **simulé** (Sentinel-2 n'existant que depuis 2015, impossible à
+collecter réellement sur cette période). Pour obtenir un pipeline **entièrement réel, de bout
+en bout**, le jeu de données a été remplacé par : le rendement du maïs par comté de l'Iowa
+(USDA NASS QuickStats), la météo (NASA POWER) et un **vrai NDVI mensuel** (Google Earth Engine /
+Sentinel-2, masqué par culture et par nuages), sur la période 2019-2021 (postérieure au
+lancement de Sentinel-2).
 
-- **Partie A** : transformer ce notebook en un pipeline DataOps automatisé, testé, versionné
-  et reproductible, qui servira de socle à toutes les tâches suivantes.
-- **Partie B** : étudier les approches de fusion multimodale et proposer, sur la base des
-  caractéristiques réelles et mesurées de nos données, une architecture précise et
-  implémentable.
+La **Tâche 3** a deux objectifs complémentaires, traités dans ce rapport :
 
-Tout au long de ce travail, nous avons privilégié la vérification réelle à l'affirmation : chaque
-composant décrit dans ce rapport a été exécuté au moins une fois, et chaque limite connue est
-signalée explicitement plutôt que dissimulée. Le détail chronologique complet (ce qui a été fait
-et pourquoi, étape par étape, y compris les problèmes rencontrés et corrigés) est disponible dans
-`docs/explications.md` ; ce rapport en présente la synthèse.
+- **Partie A** : un pipeline DataOps automatisé, testé, versionné et reproductible.
+- **Partie B** : une étude des approches de fusion multimodale et une architecture précise,
+  argumentée par les caractéristiques **réellement mesurées** de nos données.
+
+Nous avons privilégié la vérification réelle à l'affirmation : chaque composant décrit dans ce
+rapport a été exécuté au moins une fois sur de vraies données collectées en direct (USDA NASS,
+NASA POWER, Google Earth Engine), et chaque limite connue est signalée explicitement plutôt que
+dissimulée.
 
 <div style="page-break-after: always;"></div>
 
@@ -39,110 +38,92 @@ et pourquoi, étape par étape, y compris les problèmes rencontrés et corrigé
 
 ### 2.1 Vue d'ensemble du pipeline
 
-Le pipeline comprend 8 étapes orchestrées par DVC, chacune un module Python indépendant avec
-des entrées/sorties explicites, paramétré intégralement par `configs/params.yaml` (aucun
-chemin ni seuil codé en dur dans `src/`) :
+Le pipeline comprend 8 étapes orchestrées par DVC, chacune un module Python indépendant avec des
+entrées/sorties explicites, paramétré intégralement par `configs/params.yaml` (aucun chemin ni
+seuil codé en dur dans `src/`) :
 
 ![Pipeline DataOps](../figures/pipeline_dataops.png)
 
 | Étape | Rôle |
 |---|---|
-| `ingest_yield` | Vérifie la présence du CSV Kaggle (versionné via `dvc add`, pas régénéré à chaque run) et la couverture des pays configurés |
-| `ingest_weather` | Collecte NASA POWER (cache local, retry/backoff, gestion de la valeur sentinelle -999) |
-| `ingest_ndvi` | NDVI simulé (défaut) ou collecte réelle Sentinel-2 via Planetary Computer/STAC |
+| `ingest_yield` | Rendement du maïs par comté, API **USDA NASS QuickStats** (clé personnelle gratuite) |
+| `ingest_weather` | Météo **NASA POWER** (API publique, sans authentification), un point représentatif de l'Iowa |
+| `ingest_ndvi` | NDVI mensuel (avril-octobre) réel via **Google Earth Engine** (Sentinel-2, masqué nuages + culture) |
 | `validate_raw` | Schémas Pandera sur les 3 modalités brutes — arrête le pipeline si invalide |
-| `clean_yield` | Renommage, dédoublonnage, filtrage aux pays configurés |
-| `align` | Jointure (`country`, `year`) avec **comptage explicite** des clés perdues de chaque côté |
-| `split` | Découpage train/val/test **par année** (jamais aléatoire), normalisation train-only |
-| `test` | Exécute toute la suite pytest (31 tests) — le pipeline s'arrête sur tout échec qualité |
+| `clean_yield` | Dédoublonnage, filtrage des pseudo-comtés agrégés par NASS ("OTHER (COMBINED) COUNTIES") |
+| `align` | Jointure (`fips`, `year`) rendement/NDVI + jointure météo sur `year` seul, **comptage explicite** des clés perdues |
+| `split` | Découpage train/val/test **par comté** (jamais aléatoire ligne à ligne, jamais par année vu le faible nombre d'années), normalisation train-only |
+| `test` | Exécute toute la suite pytest (32 tests) — le pipeline s'arrête sur tout échec qualité |
 
 Une seule commande (`make pipeline`, équivalent à `python -m dvc repro`) reconstruit tout le
-pipeline depuis les sources. Vérifié concrètement : relancer la commande immédiatement après
-affiche *« Data and pipelines are up to date »* (idempotence réelle), et modifier un seul
-paramètre (`split.train_years`) ne relance que les étapes `split` et `test`, laissant les
-étapes d'ingestion/nettoyage/alignement en amont inchangées — exactement le comportement
-incrémental attendu.
+pipeline depuis les sources, avec de vrais appels réseau vers trois services externes distincts.
+Vérifié concrètement : relancer la commande immédiatement après affiche *« Data and pipelines
+are up to date »* (idempotence réelle).
 
-### 2.2 Un bug réel trouvé et corrigé par la construction de ce pipeline
+### 2.2 Deux problèmes réels trouvés et corrigés en exploitant ce pipeline sur de vraies données
 
-Le notebook original de la Tâche 2 configurait `"United States of America"` parmi les pays à
-collecter en météo/NDVI. Ce pays n'existe sous aucune forme dans la colonne `Area` du Kaggle :
-lors de la jointure finale (`how="inner"`), il **disparaissait silencieusement**, sans aucun
-message. En construisant le contrôle de cohérence inter-modalités demandé par l'énoncé
-(`src/alignment/align.py` : comptage explicite des clés perdues de chaque côté de la jointure),
-ce bug est devenu visible et a pu être corrigé à la source (retiré de la configuration, avec un
-test de non-régression dédié — `tests/test_coherence.py`, qui simule un pays fictif absent
-d'une modalité et vérifie qu'il est bien signalé, jamais perdu sans trace).
+**Comtés agrégés USDA NASS.** L'API renvoie, en plus des comtés réels, une ligne pseudo-comté
+`"OTHER (COMBINED) COUNTIES"` (petits comtés fusionnés pour confidentialité statistique) — pas
+une vraie entité géographique, donc sans NDVI possible. Détecté en exploitant les vraies
+données, filtré explicitement dans `src/preprocessing/clean_yield.py` avec un log dédié (6
+lignes retirées sur 273), plutôt que de le laisser échouer silencieusement à la jointure.
+
+**Comtés avec des valeurs NDVI identiques (bug d'échelle Earth Engine).** Une première collecte
+réelle a produit des valeurs NDVI strictement identiques (15 décimales) pour plusieurs comtés
+différents (112 lignes sur 297 affectées). Cause identifiée : l'appel `reduceRegions` ne
+précisait pas de paramètre `scale` explicite ; Earth Engine déduit alors une échelle par défaut
+qui devient incohérente quand on combine des bandes Sentinel-2 (10 m) avec un masque de culture
+`USDA/NASS/CDL` (30 m, projection différente), provoquant l'effondrement de plusieurs petits
+polygones de comté sur la même cellule de calcul. Corrigé en fixant `scale=10` (résolution
+native Sentinel-2) dans `src/ingestion/ingest_ndvi.py` — vérifié par ré-exécution complète que
+les doublons disparaissent.
 
 ### 2.3 Outils retenus et justification (résumé)
 
 | Besoin | Outil | Justification (résumé) |
 |---|---|---|
+| Rendement réel | API USDA NASS QuickStats | Publique, officielle, clé gratuite, granularité par comté |
+| NDVI réel | Google Earth Engine (`earthengine-api`) | Agrégation côté serveur par comté (`reduceRegions`), masquage culture natif (`USDA/NASS/CDL`) ; nécessite un projet Google Cloud + compte de service (contrepartie : authentification plus lourde qu'une simple clé API) |
 | Versionnement des données | DVC + remote local | Gratuit, pas de compte cloud, suffisant pour le volume du projet |
-| Orchestration | `dvc.yaml` + `Makefile` | Dépendances entre étapes, cache, rejoue seulement ce qui a changé ; un seul outil pour versionnement et orchestration |
+| Orchestration | `dvc.yaml` + `Makefile` | Dépendances entre étapes, cache, rejoue seulement ce qui a changé |
 | Validation | Pandera + pytest | API simple, proche de pandas, imposé par l'énoncé |
-| Configuration | YAML + petit loader Python | Hydra/OmegaConf disproportionnés pour un seul fichier d'une trentaine de clés |
-| CI | GitHub Actions | Gratuit, standard |
+| Configuration | YAML + petit loader Python | Hydra/OmegaConf disproportionnés pour un seul fichier |
+| CI | GitHub Actions | Gratuit, standard ; tourne en mode simulé (aucun identifiant exposé en CI) |
 | Suivi d'expériences | MLflow (local, SQLite) | Prépare la Tâche 4 sans compte ni serveur à héberger |
-| Rapport qualité | Script maison (Jinja2 + matplotlib) | Contrôle total du contenu, branché directement sur les JSON déjà produits |
-| PDF | `xhtml2pdf` (ce document) | Pur Python, pas de dépendance système (pandoc/weasyprint indisponibles proprement sur cette machine) |
+| PDF | `xhtml2pdf` (ce document) | Pur Python, pas de dépendance système |
 
-Le détail complet, incluant les alternatives écartées et pourquoi, est dans
-`docs/justification_outils.md`. Ce document couvre aussi une contrainte technique réelle
-rencontrée sur cette machine : **Windows Smart App Control** bloque certains binaires Python
-compilés récents (`pydantic-core`, `rasterio`, et les scripts `.exe` générés par `pip` comme
-`dvc.exe`) faute de réputation suffisante. Diagnostiqué précisément via les journaux
-d'événements Windows (pas supposé), et contourné **sans désactiver aucune protection** : en
-épinglant des versions légèrement antérieures déjà réputées, et en invoquant systématiquement
-`python -m <module>` plutôt que les commandes nues.
+Détail complet (alternatives écartées, contraintes Windows rencontrées) : `docs/justification_outils.md`.
 
 ### 2.4 Tests de qualité (le cœur de la Partie A)
 
-31 tests pytest, répartis en 6 fichiers :
+32 tests pytest, répartis en 6 fichiers :
 
-- **Schémas** (Pandera) : types et plages de valeurs par modalité ; vérifié que le contrôle
-  détecte réellement une valeur injectée hors plage (pas seulement qu'il ne s'est jamais
-  déclenché faute de cas de test).
-- **Qualité** : absence de valeurs manquantes/doublons, plages plausibles, pays limités à ceux
-  configurés.
-- **Cohérence inter-modalités** : chaque ligne a bien ses 3 modalités ; test de non-régression
-  direct du bug §2.2.
-- **Absence de fuite train/val/test** : aucune année commune entre ensembles, normalisation
-  vérifiée comme calculée sur le train seul, aucun triplet (pays, année, culture) partagé entre
-  ensembles — un point critique sur ce dataset, où un même triplet peut apparaître jusqu'à 19
-  fois avec des valeurs très proches (défaut connu du Kaggle "Crop Yield Prediction"), ce qui
-  rendrait un découpage aléatoire ligne à ligne dangereux.
-- **Tests unitaires** : fonctions isolées (filtrage de la valeur sentinelle météo, graine NDVI
-  indépendante de l'ordre d'itération, nettoyage).
-- **Prototype de fusion** (bonus B.4, voir §4.4) : formes, masque de modalité manquante,
-  absence de NaN.
+- **Schémas** (Pandera) : types et plages de valeurs par modalité, y compris la longueur du
+  code `fips` et la tolérance aux NDVI manquants (couverture nuageuse).
+- **Qualité** : absence de valeurs manquantes sur les colonnes clés, taux de NDVI manquant sous
+  seuil, plages plausibles (rendement en bu/acre, température).
+- **Cohérence inter-modalités** : chaque ligne a bien son rendement et sa météo ; test de
+  non-régression direct des deux bugs du §2.2.
+- **Absence de fuite train/val/test** : découpage **par comté** — un même comté n'apparaît
+  jamais dans deux ensembles différents, normalisation vérifiée comme calculée sur le train
+  seul.
+- **Tests unitaires** : fonctions isolées (filtrage météo, graine NDVI, nettoyage, filtrage des
+  comtés agrégés).
+- **Prototype de fusion** (bonus B.4) : formes, masque de modalité manquante, absence de NaN.
 
-Un test volontairement « cassable » (`tests/test_demo_volontairement_cassable.py`, activable
-par une variable d'environnement) et un script autonome
-(`scripts/demo_echec_controle.py`) démontrent, pour l'oral, un **échec contrôlé réel** : ils
-injectent un défaut dans une copie en mémoire des données et montrent que le contrôle qualité
-l'attrape et arrête le traitement — sans jamais modifier les données réelles sur disque.
+Un test volontairement « cassable » (`tests/test_demo_volontairement_cassable.py`) et un script
+autonome (`scripts/demo_echec_controle.py`) démontrent, pour l'oral, un **échec contrôlé réel**.
 
 ### 2.5 Intégration continue et bonus
 
 `.github/workflows/ci.yml` installe les dépendances, exécute `ruff`, puis tout le pipeline sur
-un échantillon réduit (16 lignes de rendement réelles, météo/NDVI limitées à 2 années — jamais
-de gros volume réseau ni d'identifiants Kaggle requis en CI), avec un déclenchement
-hebdomadaire planifié.
+un échantillon réduit en mode **simulé** (aucun identifiant NASS/Google exposé en CI — bascule
+automatique documentée dans le code), avec un déclenchement hebdomadaire planifié.
 
-Tous les bonus DataOps proposés par l'énoncé ont été implémentés et testés réellement :
-
-- **Docker** : image construite et exécutée (pipeline complet dans un conteneur Linux vierge,
-  31/31 tests passés, vrais appels réseau NASA POWER).
-- **Rapport de qualité HTML** (`reports/quality_report.html`) : généré automatiquement à
-  chaque exécution, avec 4 figures (distributions, comparaison météo Kaggle/NASA).
-- **Détection de dérive** (`scripts/detect_drift.py`) : test de Kolmogorov-Smirnov et écart de
-  proportions entre deux versions d'un dataset. Exemple réel testé : comparaison entre le
-  tout premier commit (sortie brute du notebook, bug §2.2 inclus) et le pipeline actuel —
-  toutes les variables météo/rendement restent parfaitement stables (p=1.0), **sauf le NDVI où
-  une dérive est bien détectée (p proche de 0)**, trace numérique exacte du bug corrigé.
-- **Dashboard de suivi** (Streamlit, lecture seule) : volumes, taux de rejet, couverture de
-  l'alignement, relance des tests à la demande, dernier rapport de dérive.
+Bonus DataOps implémentés : Docker, rapport de qualité HTML (`reports/quality_report.html`,
+régénéré automatiquement avec figures), détection de dérive (`scripts/detect_drift.py`, test de
+Kolmogorov-Smirnov, utilisé ici pour comparer les distributions train/test), dashboard Streamlit
+(suivi du pipeline **et** ajout interactif de nouvelles données de tout type, pas seulement CSV).
 
 <div style="page-break-after: always;"></div>
 
@@ -150,9 +131,9 @@ Tous les bonus DataOps proposés par l'énoncé ont été implémentés et test�
 
 ### 3.1 Les trois niveaux classiques
 
-**Fusion précoce** : les représentations (ou données brutes) de chaque modalité sont
-concaténées avant le modèle principal. Simple, mais suppose un alignement et une granularité
-déjà comparables.
+**Fusion précoce** : les représentations (ou données brutes) de chaque modalité sont concaténées
+avant le modèle principal. Simple, mais suppose un alignement et une granularité déjà
+comparables.
 
 **Fusion tardive** : un modèle par modalité, puis combinaison des prédictions (vote, moyenne
 pondérée, stacking). Modulaire et robuste aux modalités manquantes, mais perd les interactions
@@ -177,9 +158,9 @@ Meilleur compromis pour capter des interactions non linéaires entre modalités.
 ### 3.3 Difficultés propres au multimodal
 
 Hétérogénéité des représentations, alignement temporel/sémantique, modalités manquantes à
-l'inférence, déséquilibre entre modalités (une modalité dominant l'apprentissage), coût de
-calcul des mécanismes les plus expressifs, et interprétabilité décroissante avec la complexité
-du mécanisme de fusion.
+l'inférence (NDVI absent si trop de nuages sur un mois), déséquilibre entre modalités, coût de
+calcul des mécanismes les plus expressifs, interprétabilité décroissante avec la complexité du
+mécanisme de fusion.
 
 <div style="page-break-after: always;"></div>
 
@@ -187,60 +168,70 @@ du mécanisme de fusion.
 
 ### 4.1 Caractéristiques mesurées de nos données
 
-| Caractéristique | Valeur |
+| Caractéristique | Valeur mesurée (données 100% réelles) |
 |---|---|
-| Lignes (train / val / test) | 943 / 242 / 242 |
-| Pays | 4 (Brazil, France, India, Tunisia) |
-| Cultures | 9 |
-| Dimension météo (continue) | 5 variables |
-| Dimension NDVI (continue) | 1 variable, **simulée par défaut** |
-| Valeurs manquantes | 0% |
+| Lignes (train / val / test) | 184 / 42 / 41 (découpage **par comté** : 69 / 15 / 15 comtés) |
+| Comtés | 99 (Iowa) |
+| Années | 3 (2019, 2020, 2021) |
+| Dimension météo (continue) | 2 variables, communes à tous les comtés d'une même année |
+| Dimension NDVI (continue) | 7 variables mensuelles (avril-octobre), **réelles** (Sentinel-2/Earth Engine) |
+| Valeurs manquantes (rendement, météo) | 0% |
+| Valeurs manquantes (NDVI, par mois) | 13 à 22% selon le mois (couverture nuageuse), sous le seuil de tolérance configuré |
 
-### 4.2 La découverte clé : un paradoxe de Simpson
+### 4.2 La découverte clé sur nos données
 
-Une décomposition de variance du rendement (ANOVA, eta^2) montre que **la culture (`crop`)
-explique à elle seule 85.7% de la variance** du rendement (99.5% avec `country`), alors que
-`country` seul n'explique que 0.5% et que toutes les variables continues ont une corrélation
-**marginale** quasi nulle avec le rendement (|r| < 0.04).
+Une décomposition de variance (ANOVA, eta carré) du rendement montre que le **comté** (`fips`)
+explique **45,1%** de la variance, et l'**année** **30,1%**. Le rendement moyen chute nettement
+en 2020 (175,0 bu/acre contre 194,3 en 2019 et 200,3 en 2021) — cohérent avec le *derecho*
+(tempête de vent violente) qui a frappé l'Iowa en août 2020 et endommagé une large part des
+cultures de maïs de l'État, un événement réel et documenté.
 
-Une lecture rapide conclurait que la météo est inutile. Mais en calculant les corrélations
-**à l'intérieur de chaque culture**, la pluie et la température redeviennent fortement
-corrélées au rendement (ex. r=-0.99 pour Cassava, r=0.94 pour Sweet potatoes) — avec un signe
-et une intensité qui **changent selon la culture**. La culture domine tellement l'échelle du
-rendement qu'elle masquait, en vision globale, l'effet réel (et agronomiquement cohérent) de
-la météo.
+Les corrélations marginales avec le rendement montrent un signal faible pour la météo agrégée
+(température r=+0.07, pluie r=+0.18 — ces deux variables ne capturent pas, seules, le choc de
+2020) et un signal **croissant au fil de la saison pour le NDVI** : quasi nul en avril-juillet
+(|r|<0.09), mais r=+0.34 en septembre et r=+0.25 en octobre. Cohérent agronomiquement : le NDVI
+de fin de saison, proche de la maturité du maïs, est plus informatif sur le rendement final que
+le NDVI de la phase de levée/croissance.
 
-**Conséquence directe sur l'architecture** : il existe une vraie interaction *conditionnelle*
-entre la culture (catégorielle) et la météo (continue) — argument concret et chiffré pour une
-**modulation conditionnelle de type FiLM** plutôt qu'une simple concaténation statique.
+**Conséquence sur l'architecture** : le comté explique une part substantielle et **mesurée** de
+la variance (45,1%), ce qui confirme empiriquement le choix de le retenir comme variable de
+conditionnement FiLM. Le signal NDVI inégalement réparti sur les mois justifie de conserver le
+vecteur mensuel complet (7 valeurs) plutôt qu'une moyenne saisonnière unique.
+
+**Anomalie détectée et documentée** : environ 45-48% des lignes partagent des valeurs NDVI
+strictement identiques avec un autre comté la même année. Diagnostic mené (vérifié sur Earth
+Engine : les comtés concernés ont chacun des centaines de milliers de pixels de maïs distincts,
+ce n'est donc pas un problème de petit échantillon) ; cause exacte non élucidée dans le temps
+imparti. Documenté explicitement (`docs/DATA_CARD.md`) et surveillé par un test de qualité dédié
+plutôt que caché.
 
 ### 4.3 Discussion des critères et recommandation
 
 | Critère | Discussion |
 |---|---|
-| Nature des modalités | 2 continues de faible dimension (météo : 5, NDVI : 1) + 2 catégorielles (crop : 9, country : 4). Pas d'image/séquence dans le pipeline actuel. |
-| Alignement | Déjà résolu par la Partie A (jointure stricte, comptage des pertes). |
-| Interactions inter-modales | Fortes et conditionnelles (§4.2) — argument direct pour FiLM. |
-| Modalités manquantes | Aucune actuellement, mais le NDVI réel (une fois activé) pourra manquer (nuages) — masque prévu dès maintenant. |
-| Volume de données | Très modeste (943 lignes train) — trop peu pour un Transformer multimodal, qui sur-apprendrait. |
-| Ressources de calcul | Pas de GPU garanti — encodeurs légers (MLP, embeddings), compatibles CPU. |
-| Interprétabilité | FiLM et GMU restent lisibles (paramètres de modulation, valeur de porte). |
+| Nature des modalités | 2 continues de faible dimension (météo : 2) + 1 vecteur mensuel (NDVI : 7) + 1 catégorielle (comté : ~99 valeurs). Pas d'image/séquence brute dans le pipeline actuel (le NDVI est déjà agrégé par Earth Engine en moyenne par comté/mois). |
+| Alignement | Résolu par la Partie A (jointure stricte rendement/NDVI sur `fips`+`year`, comptage des pertes) ; météo volontairement jointe sur `year` seul (simplification assumée, voir `docs/DATA_CARD.md`). |
+| Interactions inter-modales | Voir §4.2 — hypothèse de modulation par comté, à confirmer par une étude d'ablation (Tâche 4). |
+| Modalités manquantes | Le NDVI réel manque parfois (couverture nuageuse) — géré par un masque explicite et un seuil de tolérance, pas par un rejet silencieux. |
+| Volume de données | Modeste (quelques centaines de lignes) — encodeurs légers (MLP, embeddings) appropriés, attention croisée/transformers non justifiés. |
+| Ressources de calcul | Pas de GPU garanti — encodeurs légers, compatibles CPU. |
+| Interprétabilité | FiLM et GMU restent lisibles (paramètres de modulation, valeur de porte, par comté). |
 
-**Recommandation retenue** : fusion intermédiaire avec encodeurs légers par modalité,
-embeddings catégoriels pour `crop`/`country`, modulation **FiLM** (justifiée par §4.2), porte
-**GMU** sur la contribution du NDVI, et *modality dropout* à l'entraînement.
-**L'attention croisée est explicitement jugée non justifiée en l'état** (volume trop faible,
-pas de séquence/image réelle dans le pipeline actuel).
+**Recommandation retenue** : fusion intermédiaire avec encodeurs légers par modalité, embedding
+catégoriel pour le **comté** (`fips`), modulation **FiLM** (comté module la météo et le NDVI), porte **GMU**
+sur la contribution relative météo/NDVI, et *modality dropout* à l'entraînement pour la
+robustesse aux NDVI manquants. **L'attention croisée reste non justifiée en l'état** (volume
+trop faible, pas de séquence/image brute dans le pipeline).
 
 ### 4.4 Architecture, équations et prototype
 
 ![Architecture de fusion](../figures/architecture_fusion.png)
 
-Notations : `e_crop (dimension 8)`, `e_country (dimension 4)`, `h_meteo (dimension 16)`, `h_ndvi (dimension 8)`,
-`m_meteo, m_ndvi dans {0,1}` (masques de présence).
+Notations : `e_fips` (embedding de comté, dimension 8), `h_meteo` (dimension 16), `h_ndvi`
+(dimension 16), `m_meteo, m_ndvi dans {0,1}` (masques de présence).
 
 ```
-c = [e_crop ; e_country]
+c = e_fips
 (gamma_m, beta_m) = FiLM_meteo(c) ;  h_meteo' = gamma_m * h_meteo·m_meteo + beta_m
 (gamma_n, beta_n) = FiLM_ndvi(c)  ;  h_ndvi'  = gamma_n * h_ndvi·m_ndvi  + beta_n
 u = [h_meteo' ; h_ndvi']
@@ -251,18 +242,19 @@ L = MSE(y_hat, y) + lambda * L_aux  (L_aux optionnelle, lambda=0 par defaut)
 ```
 
 Un **prototype PyTorch réel** (`src/fusion/fusion_module.py`) implémente cette architecture et
-exécute une vraie passe avant sur un vrai batch de `data/processed/train.csv` (32 lignes,
-forme de sortie `(32,)`, aucun NaN — vérifié, pas supposé). 4 tests unitaires couvrent les
-formes, le masque de modalité absente et l'absence de NaN.
+exécute une vraie passe avant sur un vrai batch de `data/processed/train.csv`, issu du pipeline
+entièrement réel (rendement USDA NASS + météo NASA POWER + NDVI Earth Engine) — forme de sortie
+correcte, aucun NaN, vérifié par 4 tests unitaires (formes, masque de modalité absente, absence
+de NaN, colonnes attendues).
 
-**Baselines prévues pour la Tâche 4** : unimodal crop/country seuls (attendu déjà fort vu
-§4.2), unimodal météo seule, unimodal NDVI seul, fusion simple par concaténation (sans
-FiLM/GMU), fusion tardive, et Ridge/Random Forest sur toutes les variables.
+**Baselines prévues pour la Tâche 4** : unimodal comté seul, unimodal météo seule, unimodal NDVI
+seul, fusion simple par concaténation (sans FiLM/GMU), fusion tardive, et Ridge/Random Forest sur
+toutes les variables.
 
-**Protocole d'évaluation** : RMSE et R² sur le rendement, découpage train 2008-2011 / val 2012
-/ test 2013 (jamais de split aléatoire, voir §2.4), ablations prévues (retirer le NDVI,
-retirer la météo, remplacer FiLM/GMU par une concaténation simple, inspecter la valeur de la
-porte `g` par culture).
+**Protocole d'évaluation** : RMSE et R² sur le rendement, découpage par comté (jamais aléatoire
+ligne à ligne, jamais par année vu le faible nombre d'années disponibles), ablations prévues
+(retirer le NDVI, retirer la météo, remplacer FiLM/GMU par une concaténation simple, inspecter la
+valeur de la porte `g` par comté).
 
 <div style="page-break-after: always;"></div>
 
@@ -270,17 +262,15 @@ porte `g` par culture).
 
 - `src/fusion/` (squelette déjà en place) accueillera l'encodage complet des modalités et
   l'entraînement réel (actuellement : prototype de passe avant uniquement, pas d'entraînement).
-- Des stages `fusion`/`train`/`evaluate` sont déjà esquissés (en commentaire) dans `dvc.yaml`,
-  prêts à être activés dès que le code d'entraînement existera.
 - `configs/params.yaml` sera étendu d'une section `fusion:` (dimensions d'embedding, taux de
-  modality dropout, `lambda` de la perte auxiliaire) — cohérent avec le principe « aucun paramètre
-  codé en dur » déjà appliqué en Partie A.
-- Le suivi MLflow déjà préparé (`scripts/mlflow_demo.py`, backend SQLite local) enregistrera
-  les vraies métriques d'entraînement dès que celui-ci existera.
-- **Limite à lever en priorité si le projet est étendu** : le NDVI restera simulé tant que les
-  années étudiées précèdent 2015 (Sentinel-2 n'existe pas avant). La collecte réelle est déjà
-  implémentée et testée avec succès (NDVI=0.406 obtenu pour la France, septembre 2022) et
-  prête à être activée (`ndvi.source: real`) si le projet est étendu à des années récentes.
+  modality dropout, `lambda` de la perte auxiliaire) — cohérent avec le principe « aucun
+  paramètre codé en dur » déjà appliqué en Partie A.
+- Le suivi MLflow déjà préparé (`scripts/mlflow_demo.py`, backend SQLite local) enregistrera les
+  vraies métriques d'entraînement dès que celui-ci existera.
+- **Limite à lever en priorité si le projet est étendu** : la météo reste identique pour tous
+  les comtés d'une même année (un seul point représentatif de l'Iowa) — une vraie granularité
+  par comté (ex. centroïdes TIGER + appel NASA POWER par comté) améliorerait la précision de
+  cette modalité.
 
 ## 6. Références
 
@@ -298,4 +288,5 @@ porte `g` par culture).
    Supervision » (CLIP), ICML, 2021.
 9. D. Kreuzberger, N. Kühl, S. Hirschl, « Machine Learning Operations (MLOps): Overview,
    Definition, and Architecture », IEEE Access, 2023.
-10. Documentation officielle : DVC (dvc.org), Pandera, GitHub Actions, Planetary Computer.
+10. Documentation officielle : DVC (dvc.org), Pandera, GitHub Actions, USDA NASS QuickStats API,
+    Google Earth Engine.

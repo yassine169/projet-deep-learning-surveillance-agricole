@@ -37,8 +37,9 @@ jobs:
           with open('configs/params.yaml', 'w') as f:
               yaml.safe_dump(p, f, sort_keys=False, allow_unicode=True)
           "
-          mkdir -p data/raw
-          cp tests/fixtures/yield_sample.csv data/raw/yield_df.csv
+          # Aucun identifiant (NASS_KEY, compte de service Earth Engine) n'est configure en CI :
+          # yield.source et ndvi.source restent "simulated" (valeur par defaut de params.yaml),
+          # ce qui suffit a faire tourner tout le pipeline sans aucun acces externe.
 
       - name: Executer le pipeline complet (dvc repro) sur l'echantillon
         run: |

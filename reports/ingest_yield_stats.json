@@ -1,15 +1,8 @@
 {
   "stage": "ingest_yield",
-  "n_in": 28242,
-  "n_out": 28242,
+  "n_in": 273,
+  "n_out": 273,
   "rejection_rate": 0.0,
-  "n_countries_total_kaggle": 101,
-  "n_crops": 10,
-  "countries_matched": [
-    "Brazil",
-    "France",
-    "India",
-    "Tunisia"
-  ],
-  "countries_missing": []
+  "source": "real",
+  "n_counties": 100
 }

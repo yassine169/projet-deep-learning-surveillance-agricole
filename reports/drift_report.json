@@ -1,69 +1,94 @@
 {
-  "before": "git:a724699:data_clean/dataset_final_projet7.csv",
-  "after": "data/interim/merged.csv",
+  "before": "data/processed/train.csv",
+  "after": "data/processed/test.csv",
   "numeric": {
-    "yield_hg_ha": {
-      "ks_statistic": 0.0,
-      "p_value": 1.0,
+    "yield_bu_ac": {
+      "ks_statistic": 0.619,
+      "p_value": 0.2016,
       "drift_detected": false,
-      "mean_before": 93390.4604,
-      "mean_after": 93390.4604
-    },
-    "rainfall_mm_kaggle": {
-      "ks_statistic": 0.0,
-      "p_value": 1.0,
-      "drift_detected": false,
-      "mean_before": 1293.1345,
-      "mean_after": 1293.1345
-    },
-    "pesticides_tonnes": {
-      "ks_statistic": 0.0,
-      "p_value": 1.0,
-      "drift_detected": false,
-      "mean_before": 140900.4581,
-      "mean_after": 140900.4581
-    },
-    "avg_temp_kaggle": {
-      "ks_statistic": 0.0,
-      "p_value": 1.0,
-      "drift_detected": false,
-      "mean_before": 24.8523,
-      "mean_after": 24.8523
+      "mean_before": 172.459,
+      "mean_after": 145.9567
     },
     "avg_temp_nasa": {
-      "ks_statistic": 0.0021,
+      "ks_statistic": 0.0,
       "p_value": 1.0,
       "drift_detected": false,
-      "mean_before": 25.3817,
-      "mean_after": 25.3817
+      "mean_before": 10.2524,
+      "mean_after": 10.2524
     },
     "rainfall_mm_nasa": {
       "ks_statistic": 0.0,
       "p_value": 1.0,
       "drift_detected": false,
-      "mean_before": 1482.6791,
-      "mean_after": 1482.6791
+      "mean_before": 818.4633,
+      "mean_after": 818.4633
     },
-    "ndvi_mean": {
-      "ks_statistic": 0.4282,
-      "p_value": 0.0,
-      "drift_detected": true,
-      "mean_before": 0.542,
-      "mean_after": 0.5675
+    "ndvi_04": {
+      "ks_statistic": 0.4286,
+      "p_value": 0.6265,
+      "drift_detected": false,
+      "mean_before": 0.5372,
+      "mean_after": 0.5333
+    },
+    "ndvi_05": {
+      "ks_statistic": 0.5238,
+      "p_value": 0.3913,
+      "drift_detected": false,
+      "mean_before": 0.568,
+      "mean_after": 0.5477
+    },
+    "ndvi_06": {
+      "ks_statistic": 0.4762,
+      "p_value": 0.5059,
+      "drift_detected": false,
+      "mean_before": 0.58,
+      "mean_after": 0.5517
+    },
+    "ndvi_07": {
+      "ks_statistic": 0.3333,
+      "p_value": 0.8933,
+      "drift_detected": false,
+      "mean_before": 0.5799,
+      "mean_after": 0.5477
+    },
+    "ndvi_08": {
+      "ks_statistic": 0.3333,
+      "p_value": 0.8933,
+      "drift_detected": false,
+      "mean_before": 0.5579,
+      "mean_after": 0.57
+    },
+    "ndvi_09": {
+      "ks_statistic": 0.3333,
+      "p_value": 0.8933,
+      "drift_detected": false,
+      "mean_before": 0.5578,
+      "mean_after": 0.6013
+    },
+    "ndvi_10": {
+      "ks_statistic": 0.619,
+      "p_value": 0.2016,
+      "drift_detected": false,
+      "mean_before": 0.5222,
+      "mean_after": 0.3973
     }
   },
   "categorical": {
-    "country": {
-      "max_proportion_diff": 0.0,
-      "drift_detected": false,
-      "new_categories": [],
-      "removed_categories": []
-    },
-    "crop": {
-      "max_proportion_diff": 0.0,
-      "drift_detected": false,
-      "new_categories": [],
-      "removed_categories": []
+    "fips": {
+      "max_proportion_diff": 1.0,
+      "drift_detected": true,
+      "new_categories": [
+        19908
+      ],
+      "removed_categories": [
+        19900,
+        19902,
+        19903,
+        19904,
+        19905,
+        19906,
+        19907
+      ]
     }
   },
   "any_drift_detected": true

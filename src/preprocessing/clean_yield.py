@@ -13,47 +13,53 @@ from src.common.stats_report import write_stage_report
 
 STAGE = "clean_yield"
 
-COLUMN_RENAME = {
-    "Area": "country",
-    "Item": "crop",
-    "Year": "year",
-    "hg/ha_yield": "yield_hg_ha",
-    "average_rain_fall_mm_per_year": "rainfall_mm_kaggle",
-    "pesticides_tonnes": "pesticides_tonnes",
-    "avg_temp": "avg_temp_kaggle",
-}
+REQUIRED_COLUMNS = ["fips", "year", "yield_bu_ac"]
+
+# USDA NASS agrege parfois plusieurs petits comtes supprimes (secret statistique) sous une
+# pseudo-entite "OTHER (COMBINED) COUNTIES" : ce n'est pas un vrai comte geographique, donc
+# pas de geometrie/NDVI possible pour lui -- on l'exclut explicitement (plutot que de le
+# laisser silencieusement echouer plus tard a l'alignement).
+AGGREGATE_COUNTY_MARKERS = ["OTHER", "COMBINED"]
+
+
+def _is_real_county(county_name) -> bool:
+    if not isinstance(county_name, str):
+        return True
+    name_upper = county_name.upper()
+    return not any(marker in name_upper for marker in AGGREGATE_COUNTY_MARKERS)
 
 
 def clean_yield(df: pd.DataFrame, params: dict, logger) -> tuple[pd.DataFrame, dict]:
     thr = params["quality_thresholds"]
     n_in = len(df)
 
-    if "Unnamed: 0" in df.columns:
-        df = df.drop(columns=["Unnamed: 0"])
-    df = df.rename(columns=COLUMN_RENAME)
+    df = df[[c for c in df.columns if c in REQUIRED_COLUMNS or c == "county_name"]]
+
+    if "county_name" in df.columns:
+        n_before_aggregate_filter = len(df)
+        df = df[df["county_name"].apply(_is_real_county)]
+        n_aggregate_removed = n_before_aggregate_filter - len(df)
+        if n_aggregate_removed:
+            logger.warning(
+                "%d ligne(s) 'comte combine/supprime' (ex. OTHER (COMBINED) COUNTIES) retiree(s) "
+                "-- ce ne sont pas de vrais comtes geographiques, aucun NDVI possible pour eux.",
+                n_aggregate_removed,
+            )
 
     n_before_dedup = len(df)
-    df = df.drop_duplicates()
+    df = df.drop_duplicates(subset=["fips", "year"])
     n_duplicates = n_before_dedup - len(df)
     duplicate_ratio = n_duplicates / n_before_dedup if n_before_dedup else 0.0
-    logger.info("Doublons supprimes : %d (%.2f%%)", n_duplicates, duplicate_ratio * 100)
+    logger.info("Doublons (fips, year) supprimes : %d (%.2f%%)", n_duplicates, duplicate_ratio * 100)
 
-    missing_ratio = df.isna().any(axis=1).mean()
+    missing_ratio = df[REQUIRED_COLUMNS].isna().any(axis=1).mean() if len(df) else 0.0
     logger.info("Taux de lignes avec au moins une valeur manquante : %.2f%%", missing_ratio * 100)
     if missing_ratio > thr["max_missing_ratio"]:
         logger.warning(
             "Taux de valeurs manquantes (%.2f%%) au-dessus du seuil configure (%.2f%%) -> suppression des lignes concernees.",
             missing_ratio * 100, thr["max_missing_ratio"] * 100,
         )
-    df = df.dropna()
-
-    configured_countries = list(params["countries"].keys())
-    n_before_filter = len(df)
-    df = df[df["country"].isin(configured_countries)]
-    logger.info(
-        "Filtrage sur les pays configures : %d -> %d lignes (pays retenus : %s)",
-        n_before_filter, len(df), configured_countries,
-    )
+    df = df.dropna(subset=REQUIRED_COLUMNS)
 
     n_out = len(df)
     logger.info("Nettoyage rendement termine : %d -> %d lignes.", n_in, n_out)
@@ -71,7 +77,7 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
-    df = pd.read_csv(params["paths"]["yield_csv"])
+    df = pd.read_csv(params["paths"]["yield_csv"], dtype={"fips": str})
     df_clean, stats = clean_yield(df, params, logger)
 
     out_path = Path(params["paths"]["interim_dir"]) / "yield_clean.csv"

@@ -11,6 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.config import load_params
 
+NDVI_MONTHS = [4, 5, 6, 7, 8, 9, 10]
+WEATHER_COLUMNS = ["avg_temp_nasa", "rainfall_mm_nasa"]
+NDVI_COLUMNS = [f"ndvi_{m:02d}" for m in NDVI_MONTHS]
+
 
 class FiLMGenerator(nn.Module):
 
@@ -26,21 +30,26 @@ class FiLMGenerator(nn.Module):
 
 
 class FusionModule(nn.Module):
+    """Module de fusion conditionne par le comte (fips).
+
+    Avec un seul type de culture (mais) et un seul Etat (Iowa), il n'y a plus de variable
+    "crop"/"country" a utiliser comme condition categorielle (voir docs/partie_B_fusion.md,
+    section mise a jour). Le comte (fips) devient la variable de conditionnement : hypothese
+    de travail (sol/microclimat differents par comte) a valider une fois de vraies donnees
+    collectees -- pas encore mesuree empiriquement, contrairement a l'ancienne version.
+    """
 
     def __init__(
         self,
-        n_crops: int,
-        n_countries: int,
+        n_counties: int,
         n_weather_features: int,
-        n_ndvi_features: int = 1,
-        crop_emb_dim: int = 8,
-        country_emb_dim: int = 4,
+        n_ndvi_features: int,
+        county_emb_dim: int = 8,
         weather_hidden_dim: int = 16,
-        ndvi_hidden_dim: int = 8,
+        ndvi_hidden_dim: int = 16,
     ) -> None:
         super().__init__()
-        self.crop_embedding = nn.Embedding(n_crops, crop_emb_dim)
-        self.country_embedding = nn.Embedding(n_countries, country_emb_dim)
+        self.county_embedding = nn.Embedding(n_counties, county_emb_dim)
 
         self.weather_encoder = nn.Sequential(
             nn.Linear(n_weather_features, weather_hidden_dim),
@@ -53,7 +62,7 @@ class FusionModule(nn.Module):
             nn.ReLU(),
         )
 
-        cond_dim = crop_emb_dim + country_emb_dim
+        cond_dim = county_emb_dim
         self.film_weather = FiLMGenerator(cond_dim, weather_hidden_dim)
         self.film_ndvi = FiLMGenerator(cond_dim, ndvi_hidden_dim)
 
@@ -69,22 +78,19 @@ class FusionModule(nn.Module):
 
     def forward(
         self,
-        crop_idx: torch.Tensor,
-        country_idx: torch.Tensor,
+        county_idx: torch.Tensor,
         x_weather: torch.Tensor,
         x_ndvi: torch.Tensor,
         mask_weather: torch.Tensor | None = None,
         mask_ndvi: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        batch_size = crop_idx.shape[0]
+        batch_size = county_idx.shape[0]
         if mask_weather is None:
-            mask_weather = torch.ones(batch_size, 1, device=crop_idx.device)
+            mask_weather = torch.ones(batch_size, 1, device=county_idx.device)
         if mask_ndvi is None:
-            mask_ndvi = torch.ones(batch_size, 1, device=crop_idx.device)
+            mask_ndvi = torch.ones(batch_size, 1, device=county_idx.device)
 
-        e_crop = self.crop_embedding(crop_idx)
-        e_country = self.country_embedding(country_idx)
-        cond = torch.cat([e_crop, e_country], dim=-1)
+        cond = self.county_embedding(county_idx)
 
         h_weather = self.weather_encoder(x_weather) * mask_weather
         h_ndvi = self.ndvi_encoder(x_ndvi) * mask_ndvi
@@ -104,40 +110,36 @@ class FusionModule(nn.Module):
         return y_hat.squeeze(-1)
 
 
-WEATHER_COLUMNS = ["rainfall_mm_kaggle", "pesticides_tonnes", "avg_temp_kaggle", "avg_temp_nasa", "rainfall_mm_nasa"]
-NDVI_COLUMNS = ["ndvi_mean"]
-
-
-def build_batch_from_dataframe(
-    df: pd.DataFrame, crop_to_idx: dict, country_to_idx: dict
-) -> dict[str, torch.Tensor]:
+def build_batch_from_dataframe(df: pd.DataFrame, fips_to_idx: dict) -> dict[str, torch.Tensor]:
+    ndvi_cols_present = [c for c in NDVI_COLUMNS if c in df.columns]
+    df_ndvi = df[ndvi_cols_present].fillna(0.0)
     return {
-        "crop_idx": torch.tensor(df["crop"].map(crop_to_idx).values, dtype=torch.long),
-        "country_idx": torch.tensor(df["country"].map(country_to_idx).values, dtype=torch.long),
+        "county_idx": torch.tensor(df["fips"].map(fips_to_idx).values, dtype=torch.long),
         "x_weather": torch.tensor(df[WEATHER_COLUMNS].values, dtype=torch.float32),
-        "x_ndvi": torch.tensor(df[NDVI_COLUMNS].values, dtype=torch.float32),
-        "y": torch.tensor(df["yield_hg_ha"].values, dtype=torch.float32),
+        "x_ndvi": torch.tensor(df_ndvi.values, dtype=torch.float32),
+        "y": torch.tensor(df["yield_bu_ac"].values, dtype=torch.float32),
     }
 
 
 def demo_forward_pass_on_real_batch() -> None:
     params = load_params()
-    df_train = pd.read_csv(params["paths"]["train_csv"])
+    df_train = pd.read_csv(params["paths"]["train_csv"], dtype={"fips": str})
 
-    crops = sorted(df_train["crop"].unique())
-    countries = sorted(df_train["country"].unique())
-    crop_to_idx = {c: i for i, c in enumerate(crops)}
-    country_to_idx = {c: i for i, c in enumerate(countries)}
+    counties = sorted(df_train["fips"].unique())
+    fips_to_idx = {c: i for i, c in enumerate(counties)}
 
-    batch_df = df_train.sample(n=32, random_state=params["seed"])
-    batch = build_batch_from_dataframe(batch_df, crop_to_idx, country_to_idx)
+    n = min(32, len(df_train))
+    batch_df = df_train.sample(n=n, random_state=params["seed"])
+    batch = build_batch_from_dataframe(batch_df, fips_to_idx)
 
     model = FusionModule(
-        n_crops=len(crops), n_countries=len(countries), n_weather_features=len(WEATHER_COLUMNS)
+        n_counties=len(counties),
+        n_weather_features=len(WEATHER_COLUMNS),
+        n_ndvi_features=batch["x_ndvi"].shape[1],
     )
     model.eval()
     with torch.no_grad():
-        y_hat = model(batch["crop_idx"], batch["country_idx"], batch["x_weather"], batch["x_ndvi"])
+        y_hat = model(batch["county_idx"], batch["x_weather"], batch["x_ndvi"])
 
     print(f"Batch reel : {len(batch_df)} lignes issues de {params['paths']['train_csv']}")
     print(f"y_hat.shape = {tuple(y_hat.shape)} (attendu : ({len(batch_df)},))")

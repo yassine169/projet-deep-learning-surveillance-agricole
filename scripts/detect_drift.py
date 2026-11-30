@@ -15,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.common.config import load_params
 
 NUMERIC_COLUMNS_OF_INTEREST = [
-    "yield_hg_ha", "rainfall_mm_kaggle", "pesticides_tonnes",
-    "avg_temp_kaggle", "avg_temp_nasa", "rainfall_mm_nasa", "ndvi_mean",
+    "yield_bu_ac", "avg_temp_nasa", "rainfall_mm_nasa",
+    "ndvi_04", "ndvi_05", "ndvi_06", "ndvi_07", "ndvi_08", "ndvi_09", "ndvi_10",
 ]
-CATEGORICAL_COLUMNS_OF_INTEREST = ["country", "crop"]
+CATEGORICAL_COLUMNS_OF_INTEREST = ["fips"]
 
 KS_PVALUE_THRESHOLD = 0.05
 PROPORTION_DRIFT_THRESHOLD = 0.05

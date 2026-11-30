@@ -3,73 +3,104 @@ stages:
   ingest_yield:
     cmd: python -m src.ingestion.ingest_yield
     deps:
-    - path: data/raw/yield_df.csv
-      hash: md5
-      md5: 6a6bded828ccaac79858ab2be7d1a95a
-      size: 1537133
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     - path: src/ingestion/ingest_yield.py
       hash: md5
-      md5: c6d884ddf4c72447c92cbf69c35881e3
-      size: 3132
+      md5: 330aeb8fed408ec1a4a91a2c06033dde
+      size: 4504
     params:
       configs/params.yaml:
-        countries:
-          France:
-          - 46.6
-          - 2.2
-          India:
-          - 22.9
-          - 79.0
-          Brazil:
-          - -10.3
-          - -53.2
-          Tunisia:
-          - 33.9
-          - 9.5
-        kaggle:
-          dataset_slug: patelris/crop-yield-prediction-dataset
         paths.reports_dir: reports
-        paths.yield_csv: data/raw/yield_df.csv
+        paths.yield_csv: data/raw/corn_yield_usda_nass.csv
+        region:
+          state_alpha: IA
+          state_fips: '19'
+          counties_collection: TIGER/2018/Counties
+          fixture_fips:
+          - '19900'
+          - '19901'
+          - '19902'
+          - '19903'
+          - '19904'
+          - '19905'
+          - '19906'
+          - '19907'
+          - '19908'
+          - '19909'
+          fixture_centroid:
+          - 41.6
+          - -93.6
+        sample: false
+        seed: 42
+        usda_nass:
+          base_url: https://quickstats.nass.usda.gov/api/api_GET/
+          commodity_desc: CORN
+          statisticcat_desc: YIELD
+          agg_level_desc: COUNTY
+          short_desc: CORN, GRAIN - YIELD, MEASURED IN BU / ACRE
+          request_timeout_s: 30
+        years:
+          full:
+          - 2019
+          - 2020
+          - 2021
+          sample:
+          - 2021
+        yield:
+          source: real
+          simulated:
+            mean: 170.0
+            std: 25.0
+            clip_min: 60.0
+            clip_max: 260.0
     outs:
+    - path: data/raw/corn_yield_usda_nass.csv
+      hash: md5
+      md5: 36f9e91a50dd95f8536e9d57c75d90db
+      size: 7160
     - path: reports/ingest_yield_stats.json
       hash: md5
-      md5: ccc74573553af16a9ad9e5c49b4d4a0b
-      size: 267
+      md5: 4b4fe79b275282147cd1d111bc24a650
+      size: 133
   ingest_weather:
     cmd: python -m src.ingestion.ingest_weather
     deps:
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     - path: src/ingestion/ingest_weather.py
       hash: md5
-      md5: 630e02b10f496cefc61211d1e1879253
-      size: 4638
+      md5: 58cca7b30de1d393f9df7b2e94c75be5
+      size: 4622
     params:
       configs/params.yaml:
-        countries:
-          France:
-          - 46.6
-          - 2.2
-          India:
-          - 22.9
-          - 79.0
-          Brazil:
-          - -10.3
-          - -53.2
-          Tunisia:
-          - 33.9
-          - 9.5
         paths.cache_dir: .cache_api
         paths.reports_dir: reports
         paths.weather_csv: data/raw/weather_nasa_power.csv
+        region:
+          state_alpha: IA
+          state_fips: '19'
+          counties_collection: TIGER/2018/Counties
+          fixture_fips:
+          - '19900'
+          - '19901'
+          - '19902'
+          - '19903'
+          - '19904'
+          - '19905'
+          - '19906'
+          - '19907'
+          - '19908'
+          - '19909'
+          fixture_centroid:
+          - 41.6
+          - -93.6
         sample: false
         weather:
           parameters: T2M,PRECTOTCORR
@@ -81,344 +112,339 @@ stages:
           pause_between_calls_s: 0.5
         years:
           full:
-          - 2008
-          - 2009
-          - 2010
-          - 2011
-          - 2012
-          - 2013
+          - 2019
+          - 2020
+          - 2021
           sample:
-          - 2012
-          - 2013
+          - 2021
     outs:
     - path: data/raw/weather_nasa_power.csv
       hash: md5
-      md5: 8bcc2c0d8a37de258b04d938870ca63a
-      size: 1214
+      md5: db23630abc8a3a884d780b9c471a79b2
+      size: 196
     - path: reports/ingest_weather_stats.json
       hash: md5
-      md5: 5aee37f88f092d0285d1ecd901abc384
-      size: 276
+      md5: 7fd15fb18c7b17b753abe227bb2f8942
+      size: 158
   ingest_ndvi:
     cmd: python -m src.ingestion.ingest_ndvi
     deps:
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     - path: src/ingestion/ingest_ndvi.py
       hash: md5
-      md5: d357468e8440ee0299f7de7439a2cef2
-      size: 6103
+      md5: cf4500de78ba555e6af0d7cd44af4106
+      size: 7136
     params:
       configs/params.yaml:
-        countries:
-          France:
-          - 46.6
-          - 2.2
-          India:
-          - 22.9
-          - 79.0
-          Brazil:
-          - -10.3
-          - -53.2
-          Tunisia:
-          - 33.9
-          - 9.5
         ndvi:
-          source: simulated
+          source: real
+          months:
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
           simulated:
             mean: 0.55
-            std: 0.08
-            clip_min: 0.2
+            std: 0.12
+            clip_min: 0.05
             clip_max: 0.9
           real:
-            stac_url: https://planetarycomputer.microsoft.com/api/stac/v1
-            collection: sentinel-2-l2a
-            max_cloud_cover_pct: 30
-            half_bbox_deg: 0.15
-            bands:
-            - B04
-            - B08
-            - SCL
+            gee_project: projet7-sentinel
+            s2_collection: COPERNICUS/S2_SR_HARMONIZED
+            cdl_collection_template: USDA/NASS/CDL/{year}
+            corn_cdl_code: 1
             scl_cloud_classes:
+            - 3
             - 8
             - 9
             - 10
+            - 11
+            scale: 10
+            tile_scale: 4
+            max_null_ratio_per_county: 0.5
         paths.ndvi_csv: data/raw/ndvi_simulated.csv
         paths.reports_dir: reports
+        region:
+          state_alpha: IA
+          state_fips: '19'
+          counties_collection: TIGER/2018/Counties
+          fixture_fips:
+          - '19900'
+          - '19901'
+          - '19902'
+          - '19903'
+          - '19904'
+          - '19905'
+          - '19906'
+          - '19907'
+          - '19908'
+          - '19909'
+          fixture_centroid:
+          - 41.6
+          - -93.6
         sample: false
         seed: 42
         years:
           full:
-          - 2008
-          - 2009
-          - 2010
-          - 2011
-          - 2012
-          - 2013
+          - 2019
+          - 2020
+          - 2021
           sample:
-          - 2012
-          - 2013
+          - 2021
     outs:
     - path: data/raw/ndvi_simulated.csv
       hash: md5
-      md5: 7252876397ecbb0ef019b2ef5738ac67
-      size: 477
+      md5: cffb2362b50e63604ade47a8a9794f7c
+      size: 16015
     - path: reports/ingest_ndvi_stats.json
       hash: md5
-      md5: f6cafe7e049d4d5ab5724a724dc9596b
-      size: 113
+      md5: 66c98ac97b561105a4dff639a99bb7de
+      size: 126
   validate_raw:
     cmd: python -m src.validation.validate_raw
     deps:
+    - path: data/raw/corn_yield_usda_nass.csv
+      hash: md5
+      md5: 36f9e91a50dd95f8536e9d57c75d90db
+      size: 7160
     - path: data/raw/ndvi_simulated.csv
       hash: md5
-      md5: 7252876397ecbb0ef019b2ef5738ac67
-      size: 477
+      md5: cffb2362b50e63604ade47a8a9794f7c
+      size: 16015
     - path: data/raw/weather_nasa_power.csv
       hash: md5
-      md5: 8bcc2c0d8a37de258b04d938870ca63a
-      size: 1214
-    - path: data/raw/yield_df.csv
-      hash: md5
-      md5: 6a6bded828ccaac79858ab2be7d1a95a
-      size: 1537133
+      md5: db23630abc8a3a884d780b9c471a79b2
+      size: 196
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     - path: src/validation
       hash: md5
-      md5: 7ea7044d67cc41a4adb828e5048aa1df.dir
-      size: 9075
+      md5: 02b8809aaa525e04a5a0c1f0614a72cb.dir
+      size: 8349
       nfiles: 6
     params:
       configs/params.yaml:
-        countries:
-          France:
-          - 46.6
-          - 2.2
-          India:
-          - 22.9
-          - 79.0
-          Brazil:
-          - -10.3
-          - -53.2
-          Tunisia:
-          - 33.9
-          - 9.5
-        ndvi.source: simulated
+        ndvi.months:
+        - 4
+        - 5
+        - 6
+        - 7
+        - 8
+        - 9
+        - 10
+        ndvi.source: real
         quality_thresholds:
           max_missing_ratio: 0.0
           max_duplicate_ratio: 0.0
           yield_min: 0
-          yield_max: 1000000
+          yield_max: 300
           ndvi_min: -1.0
           ndvi_max: 1.0
+          ndvi_max_null_ratio: 0.3
+          ndvi_max_duplicate_ratio: 0.55
           temp_min_c: -30
-          temp_max_c: 55
+          temp_max_c: 45
           rainfall_min_mm: 0
-          rainfall_max_mm: 10000
+          rainfall_max_mm: 3000
     outs:
     - path: reports/validate_raw_stats.json
       hash: md5
-      md5: 00654004ffd9819468ba7de54f62e4d1
-      size: 133
+      md5: 2932aa0560a044f13d802b9f7ec07e44
+      size: 129
   clean_yield:
     cmd: python -m src.preprocessing.clean_yield
     deps:
-    - path: data/raw/yield_df.csv
+    - path: data/raw/corn_yield_usda_nass.csv
       hash: md5
-      md5: 6a6bded828ccaac79858ab2be7d1a95a
-      size: 1537133
+      md5: 36f9e91a50dd95f8536e9d57c75d90db
+      size: 7160
     - path: reports/validate_raw_stats.json
       hash: md5
-      md5: 00654004ffd9819468ba7de54f62e4d1
-      size: 133
+      md5: 2932aa0560a044f13d802b9f7ec07e44
+      size: 129
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     - path: src/preprocessing/clean_yield.py
       hash: md5
-      md5: 7bb0a2d24a45fdb8117453a9a05c36ff
-      size: 3016
+      md5: 77864f8baaefdbb8c1ceb2c98b0b0054
+      size: 3702
     params:
       configs/params.yaml:
-        countries:
-          France:
-          - 46.6
-          - 2.2
-          India:
-          - 22.9
-          - 79.0
-          Brazil:
-          - -10.3
-          - -53.2
-          Tunisia:
-          - 33.9
-          - 9.5
         paths.interim_dir: data/interim
         paths.reports_dir: reports
         quality_thresholds:
           max_missing_ratio: 0.0
           max_duplicate_ratio: 0.0
           yield_min: 0
-          yield_max: 1000000
+          yield_max: 300
           ndvi_min: -1.0
           ndvi_max: 1.0
+          ndvi_max_null_ratio: 0.3
+          ndvi_max_duplicate_ratio: 0.55
           temp_min_c: -30
-          temp_max_c: 55
+          temp_max_c: 45
           rainfall_min_mm: 0
-          rainfall_max_mm: 10000
+          rainfall_max_mm: 3000
     outs:
     - path: data/interim/yield_clean.csv
       hash: md5
-      md5: 184544fcbd3935124ff75c7d5048e87b
-      size: 267825
+      md5: 36d54f7f54e7f673297ce9d337e46f72
+      size: 6918
     - path: reports/clean_yield_stats.json
       hash: md5
-      md5: bc7878d360a1052a6598521af0fa98a8
-      size: 158
+      md5: cefa854aca2d7f6020faee1b0b6c5b6e
+      size: 151
   align:
     cmd: python -m src.alignment.align
     deps:
     - path: data/interim/yield_clean.csv
       hash: md5
-      md5: 184544fcbd3935124ff75c7d5048e87b
-      size: 267825
+      md5: 36d54f7f54e7f673297ce9d337e46f72
+      size: 6918
     - path: data/raw/ndvi_simulated.csv
       hash: md5
-      md5: 7252876397ecbb0ef019b2ef5738ac67
-      size: 477
+      md5: cffb2362b50e63604ade47a8a9794f7c
+      size: 16015
     - path: data/raw/weather_nasa_power.csv
       hash: md5
-      md5: 8bcc2c0d8a37de258b04d938870ca63a
-      size: 1214
+      md5: db23630abc8a3a884d780b9c471a79b2
+      size: 196
     - path: src/alignment/align.py
       hash: md5
-      md5: 67173613069b224d9e881dc33effb236
-      size: 3152
+      md5: d8535adfd2f4526ebe4b8c7381510f9e
+      size: 3308
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     params:
       configs/params.yaml:
-        ndvi.source: simulated
+        ndvi.source: real
         paths.merged_csv: data/interim/merged.csv
         paths.reports_dir: reports
     outs:
     - path: data/interim/merged.csv
       hash: md5
-      md5: fb5247efdb88eb3f22244509dbcb1abf
-      size: 122803
+      md5: fe4cb786f2400ebd7a80422f5c90f75f
+      size: 43857
     - path: reports/align_stats.json
       hash: md5
-      md5: f77195390ecd6f972a0007adde910aa8
-      size: 1979
+      md5: 81c66295b1cb836f6c093ff66b75bbee
+      size: 971
   split:
     cmd: python -m src.preprocessing.split
     deps:
     - path: data/interim/merged.csv
       hash: md5
-      md5: fb5247efdb88eb3f22244509dbcb1abf
-      size: 122803
+      md5: fe4cb786f2400ebd7a80422f5c90f75f
+      size: 43857
     - path: src/common
       hash: md5
-      md5: 98d9c5edff1af752235e56119d5fb530.dir
-      size: 6930
+      md5: 3df6934751eabb86161a41168789fb13.dir
+      size: 7026
       nfiles: 10
     - path: src/preprocessing/split.py
       hash: md5
-      md5: bb35868b8a0ed872a418f0c5b7eb4c65
-      size: 3250
+      md5: 1567119f99e577c34e968963befa324e
+      size: 4728
     params:
       configs/params.yaml:
+        ndvi.months:
+        - 4
+        - 5
+        - 6
+        - 7
+        - 8
+        - 9
+        - 10
         paths.processed_dir: data/processed
         paths.reports_dir: reports
         paths.test_csv: data/processed/test.csv
         paths.train_csv: data/processed/train.csv
         paths.val_csv: data/processed/val.csv
         split:
-          strategy: by_year
-          train_years:
-          - 2008
-          - 2009
-          - 2010
-          - 2011
-          val_years:
-          - 2012
-          test_years:
-          - 2013
+          strategy: by_entity
+          entity_column: fips
+          train_fraction: 0.7
+          val_fraction: 0.15
+          test_fraction: 0.15
     outs:
     - path: data/processed/normalization_stats.json
       hash: md5
-      md5: e6c6654d096372a8bb142982f55b9797
-      size: 561
+      md5: ced1bf93140facfa08b606a862e9eced
+      size: 798
     - path: data/processed/test.csv
       hash: md5
-      md5: 0044e988b3c4dc4815bc9fa0c54ad77f
-      size: 20585
+      md5: f5927ad2687c0ccf9d003c3359763452
+      size: 7521
     - path: data/processed/train.csv
       hash: md5
-      md5: 4e51070e39966738f9b6b64386ab8506
-      size: 81594
+      md5: fc723032db2b2bc95693331d5deab2f4
+      size: 29493
     - path: data/processed/val.csv
       hash: md5
-      md5: 236522fbb95ad2a047f6a1d904ebfef8
-      size: 20945
+      md5: 01bf2f7ac607539b4810fa87455f2d48
+      size: 7167
     - path: reports/split_stats.json
       hash: md5
-      md5: fbc8f69bda358435701ce4480fa1d0c4
-      size: 277
+      md5: dad38208e22248248b72488ca324c676
+      size: 1602
   test:
     cmd: python -m pytest -q
     deps:
     - path: data/interim/merged.csv
       hash: md5
-      md5: fb5247efdb88eb3f22244509dbcb1abf
-      size: 122803
+      md5: fe4cb786f2400ebd7a80422f5c90f75f
+      size: 43857
     - path: data/interim/yield_clean.csv
       hash: md5
-      md5: 184544fcbd3935124ff75c7d5048e87b
-      size: 267825
+      md5: 36d54f7f54e7f673297ce9d337e46f72
+      size: 6918
     - path: data/processed/test.csv
       hash: md5
-      md5: 0044e988b3c4dc4815bc9fa0c54ad77f
-      size: 20585
+      md5: f5927ad2687c0ccf9d003c3359763452
+      size: 7521
     - path: data/processed/train.csv
       hash: md5
-      md5: 4e51070e39966738f9b6b64386ab8506
-      size: 81594
+      md5: fc723032db2b2bc95693331d5deab2f4
+      size: 29493
     - path: data/processed/val.csv
       hash: md5
-      md5: 236522fbb95ad2a047f6a1d904ebfef8
-      size: 20945
+      md5: 01bf2f7ac607539b4810fa87455f2d48
+      size: 7167
+    - path: data/raw/corn_yield_usda_nass.csv
+      hash: md5
+      md5: 36f9e91a50dd95f8536e9d57c75d90db
+      size: 7160
     - path: data/raw/ndvi_simulated.csv
       hash: md5
-      md5: 7252876397ecbb0ef019b2ef5738ac67
-      size: 477
+      md5: cffb2362b50e63604ade47a8a9794f7c
+      size: 16015
     - path: data/raw/weather_nasa_power.csv
       hash: md5
-      md5: 8bcc2c0d8a37de258b04d938870ca63a
-      size: 1214
-    - path: data/raw/yield_df.csv
-      hash: md5
-      md5: 6a6bded828ccaac79858ab2be7d1a95a
-      size: 1537133
+      md5: db23630abc8a3a884d780b9c471a79b2
+      size: 196
     - path: src
       hash: md5
-      md5: 0df234480fb204def5f799fd7c416e8b.dir
-      size: 71692
+      md5: 5761edc1b1e7882f50f38adc5ca3e2db.dir
+      size: 81050
       nfiles: 40
     - path: tests
       hash: md5
-      md5: fe9558cf1f6bb09560a5ca3411e1542d.dir
-      size: 66324
+      md5: db5e423d6655ed9df5fd81d50f024085.dir
+      size: 73165
       nfiles: 27

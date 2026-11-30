@@ -3,84 +3,130 @@
 Ce document décrit les données utilisées par le pipeline : sources, licences, volumes,
 biais connus et prétraitements. À lire avant toute utilisation des résultats du modèle.
 
+> **Historique** : ce projet utilisait initialement un jeu de données Kaggle multi-pays
+> (2008-2013, France/Inde/Brésil/Tunisie) avec un NDVI simulé par bruit aléatoire. Il a été
+> remplacé le 2026-11-29 par le jeu de données décrit ci-dessous, pour obtenir un pipeline
+> **entièrement réel, de bout en bout** : rendement, météo et NDVI sont maintenant tous les
+> trois collectés via de vrais appels aux API externes (USDA NASS, NASA POWER, Google Earth
+> Engine) — validé par exécution réelle, pas seulement par le code.
+
 ## 1. Sources
 
 | Modalité | Source | Méthode de collecte | Licence / accès | Statut |
 |---|---|---|---|---|
-| Rendement agricole | Kaggle — [Crop Yield Prediction Dataset](https://www.kaggle.com/datasets/patelris/crop-yield-prediction-dataset) (`patelris/crop-yield-prediction-dataset`) | Téléchargement via API Kaggle (ou manuel), CSV statique | Licence Kaggle du jeu de données — **à vérifier sur la page du dataset avant toute réutilisation hors cadre pédagogique** | Instantané versionné (`dvc add`), 28 242 lignes brutes |
-| Météo | [NASA POWER](https://power.larc.nasa.gov/) (API `temporal/daily/point`) | Appel API gratuit, sans authentification, par (latitude, longitude, année) | Domaine public (NASA), usage libre — [conditions d'utilisation NASA POWER](https://power.larc.nasa.gov/docs/) | Collecté réellement, 24 lignes (4 pays × 6 ans) |
-| Végétation (NDVI) | **Simulé par défaut** (bruit gaussien, voir §3) ; **réel disponible** via [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/) (catalogue STAC public, collection `sentinel-2-l2a`) | Simulation locale (seedée) OU recherche STAC + lecture de bandes Sentinel-2 (B04/B08/SCL) | Sentinel-2 : [Copernicus - libre et gratuit](https://sentinels.copernicus.eu/) ; Planetary Computer : accès public, clé optionnelle | Simulé par défaut (24 lignes) ; collecte réelle implémentée et testée (voir §3) mais inutilisable sur la période actuelle du projet |
+| Rendement du maïs par comté | [USDA NASS QuickStats](https://quickstats.nass.usda.gov/) (API publique, `commodity_desc=CORN`, `agg_level_desc=COUNTY`, `state_alpha=IA`) | Appel API avec clé personnelle gratuite (`NASS_KEY`) | Domaine public (USDA, gouvernement américain) | **Collecté réellement et validé** : 273 lignes brutes, 2019-2021 |
+| Météo | [NASA POWER](https://power.larc.nasa.gov/) (API `temporal/daily/point`) | Appel API gratuit, sans authentification, un seul point représentatif de l'Iowa (voir §2) | Domaine public (NASA) | **Collecté réellement et validé** |
+| Végétation (NDVI) | [Sentinel-2 L2A](https://sentinels.copernicus.eu/) via **Google Earth Engine** (`COPERNICUS/S2_SR_HARMONIZED`), masqué par culture via `USDA/NASS/CDL`, masqué nuages via la bande `SCL` | Script Earth Engine (`reduceRegions` par comté, par mois, avril-octobre, `scale=10`) | Sentinel-2 : libre et gratuit (Copernicus) ; Earth Engine : accès gratuit pour usage non commercial/recherche (projet Google Cloud enregistré, compte de service avec rôle "Éditeur de ressources Earth Engine") | **Collecté réellement et validé** : 297 lignes, 99 comtés × 3 années |
 
-## 2. Volumes (après fusion, configuration actuelle)
+## 2. Périmètre (configuration actuelle)
 
-- **1 427 lignes** dans le dataset final fusionné (`data/interim/merged.csv`).
-- **4 pays** : France, India, Brazil, Tunisia (sur 101 pays disponibles dans le Kaggle brut).
-- **6 années** : 2008 à 2013.
-- **9 cultures** (crop) par pays/année en moyenne.
-- Après découpage : train = 943 lignes (2008-2011), val = 242 lignes (2012), test = 242
-  lignes (2013).
+- **Zone** : comtés de l'Iowa (États-Unis), État identifié par `STATEFP=19`.
+- **Période** : 2019, 2020, 2021 (3 années) — choisie car postérieure au lancement de
+  Sentinel-2 (2015), contrairement à l'ancien jeu de données 2008-2013.
+- **Culture** : maïs (corn) uniquement — **une seule culture**, contrairement à l'ancien jeu de
+  données qui en comportait 9. Conséquence importante documentée en §4 et dans
+  `docs/partie_B_fusion.md` (§B.2.5).
+- **Granularité du NDVI** : moyenne mensuelle (avril à octobre), masquée aux seuls pixels de
+  maïs (couche `USDA/NASS/CDL`, code 1) et aux pixels non nuageux (bande `SCL`).
+- **Granularité de la météo** : **un seul point représentatif de l'Iowa** (lat=41.6, lon=-93.6,
+  zone de Des Moines), **identique pour tous les comtés d'une même année** — simplification
+  assumée (voir §4), pas une vraie granularité par comté.
+- **Volume final (après nettoyage/alignement)** : 267 lignes, 99 comtés, découpage par comté
+  train/val/test = 184/42/41 lignes (69/15/15 comtés).
 
-## 3. ⚠️ NDVI simulé — à ne JAMAIS présenter comme une donnée réelle
+## 3. Deux problèmes réels détectés en exploitant les vraies données
 
-Le NDVI par défaut (`ndvi.source: simulated` dans `configs/params.yaml`) est un **bruit
-aléatoire** (loi normale, moyenne 0.55, écart-type 0.08, borné à [0.2, 0.9], seedé pour la
-reproductibilité). Ce n'est PAS une mesure satellite. Un avertissement explicite est loggé à
-chaque génération (`src/ingestion/ingest_ndvi.py`).
+### 3.1 Pseudo-comté agrégé USDA NASS
 
-**La collecte réelle a été implémentée et testée avec succès** (Sentinel-2 L2A via Planetary
-Computer/STAC, filtrage des nuages via la bande SCL) : un NDVI réel de **0.406** a été obtenu
-pour la France en septembre 2022 (0% de nuages). **Mais Sentinel-2A n'a été lancé qu'en juin
-2015** : il n'existe physiquement aucune image Sentinel-2 pour les années actuelles du projet
-(2008-2013). Le code réel reste disponible et activable (`ndvi.source: real`) pour une
-extension future du projet à des années ≥ 2015.
+L'API renvoie une ligne `"OTHER (COMBINED) COUNTIES"` (fips `19998`) : NASS y regroupe
+plusieurs petits comtés dont les chiffres individuels sont supprimés pour confidentialité
+statistique. Ce n'est **pas** un vrai comté géographique (aucune géométrie correspondante, donc
+aucun NDVI possible). Détecté et filtré explicitement dans `src/preprocessing/clean_yield.py`
+(6 lignes retirées sur 273, avec log dédié), plutôt que de le laisser échouer silencieusement
+à la jointure.
+
+### 3.2 ⚠️ Anomalie NDVI non totalement résolue : comtés avec des valeurs identiques
+
+Environ **45 à 48%** des lignes du dataset fusionné final partagent des valeurs NDVI
+**strictement identiques** (jusqu'au 15ᵉ chiffre après la virgule) avec un ou plusieurs autres
+comtés, la même année — reproductible à l'identique sur deux collectes indépendantes.
+
+**Diagnostic mené** :
+- Hypothèse testée et **écartée** : petit échantillon de pixels. Vérifié directement sur Earth
+  Engine (`corn.reduceRegion(ee.Reducer.sum(), ...)`) : les comtés concernés ont chacun entre
+  770 000 et 930 000 pixels de maïs distincts — largement suffisant, ce n'est pas un problème
+  de taille d'échantillon.
+- Un premier correctif (ajout explicite de `scale=10` dans `reduceRegions`, l'échelle par
+  défaut n'étant pas garantie cohérente entre les bandes Sentinel-2 à 10m et le masque
+  `USDA/NASS/CDL` à 30m) a été appliqué mais **n'a pas changé le résultat** — la cause exacte
+  reste donc non élucidée dans le temps imparti.
+- Hypothèses restantes non vérifiées : artefact de `reduceRegions` sur des géométries de
+  comtés adjacents (chevauchement/imprécision de polygones TIGER), ou dégénérescence du
+  composite médian Sentinel-2 quand une large zone partage la même scène satellite valide un
+  mois donné.
+
+**Ce point n'est pas caché** : un test de qualité dédié
+(`tests/test_quality.py::test_no_excessive_identical_ndvi_across_counties`) mesure ce taux à
+chaque exécution du pipeline et échoue si l'anomalie s'aggrave (seuil fixé à 0,55, au-dessus de
+la mesure actuelle de 0,48, pour détecter une dégradation plutôt que la masquer). **À
+investiguer plus avant avant tout entraînement réel en Tâche 4** — en l'état, ce phénomène
+pourrait biaiser une architecture qui apprendrait à distinguer les comtés uniquement par NDVI.
 
 ## 4. Biais et limites connus
 
-- **Couverture géographique très restreinte** : 4 pays sur 101 disponibles dans le Kaggle
-  brut, choisis dans le notebook Tâche 2 pour limiter les appels à l'API météo. Les
-  conclusions du modèle ne généralisent pas à d'autres climats/régions.
-- **Granularité grossière** : un seul point météo par pays et par année (pas de variation
-  intra-pays, pas de série temporelle journalière conservée). En conditions réelles, images
-  satellite et capteurs IoT seraient mesurés à l'échelle d'une parcelle et au jour le jour
-  (point de vigilance déjà identifié en Tâche 1).
-- **Quasi-doublons dans le Kaggle brut** : un même triplet (pays, année, culture) apparaît
-  jusqu'à **19 fois** avec des valeurs très proches mais non identiques (0 doublon exact).
-  Cause probable : agrégations régionales multiples pour un même pays/année/culture dans le
-  dataset source. **Implication critique** : tout découpage train/test aléatoire ligne à ligne
-  provoquerait une fuite de données sévère — corrigé par un découpage strict par année
-  (`src/preprocessing/split.py`).
-- **Bug de perte de clé silencieuse, découvert et corrigé** : la configuration initiale
-  (héritée du notebook Tâche 2) incluait "United States of America" dans les coordonnées
-  météo, alors que ce pays n'existe sous aucune forme dans la colonne `Area` du Kaggle. Il
-  disparaissait donc silencieusement lors de la fusion, sans aucun message. Corrigé : retiré
-  de `configs/params.yaml`, et un contrôle explicite (`src/ingestion/ingest_yield.py`,
-  `src/alignment/align.py`) logge désormais toute clé configurée sans correspondance, pour
-  qu'un cas similaire ne puisse plus passer inaperçu.
-- **Corrélations linéaires quasi nulles** entre les variables continues (météo, pesticides,
-  NDVI simulé) et le rendement (`yield_hg_ha`) : toutes `|r| < 0.04` sur le dataset actuel.
-  Attendu pour le NDVI (bruit pur par construction) ; pour la météo, cohérent avec une
-  granularité pays/année trop grossière pour capter un signal agronomique fin. La variable
-  `crop` (catégorielle) est probablement le vrai levier de variance — quantifié dans
-  `docs/partie_B_fusion.md` (§B.2).
-- **Deux sources météo partiellement redondantes** : `rainfall_mm_kaggle`/`avg_temp_kaggle`
-  (déjà présentes dans le Kaggle) coexistent avec `rainfall_mm_nasa`/`avg_temp_nasa` (NASA
-  POWER, collectées indépendamment). Corrélation Kaggle↔NASA : température r≈0.69, pluie
-  r≈0.76 — cohérentes mais pas identiques (méthodes de mesure/agrégation différentes).
+- **Une seule culture (maïs)** : il n'y a plus de variable "culture" permettant de comparer des
+  comportements agronomiques différents. L'ancien argument central de la Partie B (la culture
+  explique 85,7% de la variance du rendement) ne s'applique plus à ce nouveau dataset.
+  **Remplacé par une analyse refaite sur les vraies données** (`docs/partie_B_fusion.md`,
+  §B.2.5) : le **comté** explique mesurément **45,1%** de la variance du rendement (ANOVA, η²),
+  confirmant empiriquement le choix de conditionner l'architecture de fusion sur le comté.
+- **L'année explique aussi 30,1% de la variance** (ANOVA) : le rendement moyen chute nettement
+  en 2020 (175,0 bu/acre contre 194,3 en 2019 et 200,3 en 2021) — cohérent avec le *derecho*
+  (tempête de vent violente) qui a frappé l'Iowa en août 2020 et endommagé une large part des
+  cultures de maïs de l'État, un événement réel et documenté. **Les deux variables météo
+  actuelles (température et pluie moyennes annuelles) ne capturent pas ce choc** (corrélations
+  marginales avec le rendement : r=+0,07 et r=+0,18 seulement) — limite réelle de la
+  granularité météo actuelle.
+- **NDVI de fin de saison plus informatif que le NDVI précoce** : corrélation avec le rendement
+  quasi nulle en avril-juillet (|r|<0,09), mais r=+0,34 en septembre et r=+0,25 en octobre —
+  cohérent avec la physiologie du maïs (le NDVI proche de la maturité reflète mieux le
+  potentiel de rendement final que le NDVI de la phase de levée/croissance).
+- **Météo non différenciée par comté** : un seul point météo (centre approximatif de l'Iowa)
+  est réutilisé pour tous les comtés d'une même année. En réalité, la pluie et la température
+  varient d'un comté à l'autre au sein de l'Iowa — simplification volontaire pour éviter une
+  dépendance supplémentaire à Earth Engine (récupération des centroïdes de comté) uniquement
+  pour la météo.
+- **Seulement 3 années** (2019-2021) : volume temporel limité, qui a motivé le choix d'un
+  découpage train/val/test **par comté** plutôt que par année (voir
+  `src/preprocessing/split.py`) — chaque comté n'apparaît que dans un seul des trois ensembles.
+- **NDVI manquant par mois/comté** : 13 à 22% de valeurs manquantes selon le mois (couverture
+  nuageuse) — sous le seuil de tolérance configuré, géré explicitement plutôt qu'un rejet
+  silencieux.
+- **Anomalie NDVI non résolue** : voir §3.2.
 
 ## 5. Prétraitements appliqués
 
-1. Renommage de colonnes, suppression des doublons exacts et valeurs manquantes
-   (`src/preprocessing/clean_yield.py`).
-2. Filtrage aux pays réellement couverts par les 3 modalités.
-3. Jointure sur (`country`, `year`) avec comptage explicite des clés perdues de chaque côté
-   (`src/alignment/align.py`).
-4. Découpage train/val/test **par année** (jamais aléatoire), normalisation calculée sur le
-   train uniquement (`src/preprocessing/split.py`).
-5. Validation de schéma (Pandera) à chaque étape brute (`src/validation/schemas.py`).
+1. Filtrage des pseudo-comtés agrégés NASS (§3.1), suppression des doublons exacts (`fips`,
+   `year`) et des lignes avec valeurs manquantes (`src/preprocessing/clean_yield.py`).
+2. Jointure rendement + NDVI sur (`fips`, `year`), puis jointure météo sur `year` seul
+   (`src/alignment/align.py`), avec comptage explicite des clés perdues de chaque côté.
+3. Découpage train/val/test **par comté** (jamais par ligne au hasard ni par année vu le faible
+   nombre d'années disponibles), normalisation calculée sur le train uniquement
+   (`src/preprocessing/split.py`).
+4. Validation de schéma (Pandera) à chaque étape brute (`src/validation/schemas.py`).
 
-## 6. À vérifier par l'utilisateur avant toute diffusion publique
+## 6. Comment reproduire la collecte réelle
 
-- Licence exacte du dataset Kaggle (conditions de réutilisation, attribution éventuelle).
-- Conditions d'utilisation NASA POWER et Copernicus/Planetary Computer pour un usage au-delà
-  du cadre pédagogique.
-- Si le NDVI réel est activé : respecter les quotas/CGU de Microsoft Planetary Computer.
+Nécessite : une clé USDA NASS (`NASS_KEY`, gratuite, https://quickstats.nass.usda.gov/api) et
+un compte de service Google Earth Engine (projet Google Cloud + API Earth Engine activée +
+rôle IAM "Éditeur de ressources Earth Engine (bêta)" accordé au compte de service — voir
+`README.md` pour la procédure complète pas à pas). Une fois `.env` renseigné et
+`yield.source`/`ndvi.source` basculés sur `real` dans `configs/params.yaml`, `make pipeline`
+reconstruit tout depuis les sources.
+
+## 7. À vérifier par l'utilisateur avant toute diffusion publique
+
+- Conditions d'utilisation exactes de Google Earth Engine pour un usage au-delà du cadre
+  pédagogique (quotas, limites de calcul).
+- Validité de la clé USDA NASS et des quotas d'appel API.
+- **Investiguer l'anomalie NDVI du §3.2 avant tout entraînement réel** (Tâche 4).

@@ -4,6 +4,18 @@ Projet 7 — Surveillance agricole par télédétection. Ce document couvre les 
 demandées : B.1 (étude bibliographique), B.2 (choix argumenté sur nos données), B.3
 (architecture et algorithmes proposés).
 
+> **⚠️ Mise à jour (2026-11-29) — changement de jeu de données.** Les sous-sections B.2.1 à
+> B.2.4 ci-dessous ont été écrites pour l'ANCIEN jeu de données (Kaggle multi-pays 2008-2013,
+> 9 cultures, NDVI simulé) et sont conservées à titre de **méthode**. Le projet utilise
+> désormais le rendement du maïs par comté de l'Iowa (USDA NASS, 2019-2021) avec un vrai NDVI
+> mensuel (Earth Engine/Sentinel-2) — voir `docs/DATA_CARD.md`. Il n'y a plus qu'**une seule
+> culture** (maïs), donc l'argument central de l'ancienne analyse (`crop` explique 85,7 % de
+> la variance) ne s'applique plus. **La section B.2.5 contient l'analyse refaite sur les
+> vraies données réellement collectées** (USDA NASS + Earth Engine, exécution complète
+> validée) : le comté (`fips`) explique mesurément 45,1 % de la variance du rendement,
+> confirmant empiriquement le choix de conditionner FiLM sur le comté plutôt que sur la
+> culture (architecture mise à jour en B.3).
+
 ## B.1 — Étude bibliographique
 
 ### B.1.1 Les trois niveaux classiques de fusion
@@ -73,7 +85,13 @@ complexité de conception [1].
 
 ## B.2 — Choix argumenté, basé sur les caractéristiques mesurées de NOS données
 
-### B.2.1 Caractéristiques mesurées (dataset `data/interim/merged.csv`, 1 427 lignes)
+> **Les sous-sections B.2.1 à B.2.4 ci-dessous portent sur l'ANCIEN jeu de données** (Kaggle
+> multi-pays, 9 cultures, NDVI simulé) et sont conservées comme exemple de méthode. Voir la
+> section **B.2.5** pour la discussion qualitative appliquée au nouveau jeu de données
+> (Iowa/USDA NASS/Earth Engine), sans chiffres mesurés puisque la collecte réelle n'a pas pu
+> être exécutée dans cet environnement (voir `docs/DATA_CARD.md`, §3).
+
+### B.2.1 Caractéristiques mesurées (ANCIEN dataset Kaggle, `data/interim/merged.csv`, 1 427 lignes)
 
 | Caractéristique | Valeur mesurée |
 |---|---|
@@ -162,41 +180,141 @@ d'attention ait quelque chose de substantiel à apprendre au-delà de ce que FiL
 capturent déjà. Ce choix pourra être reconsidéré si le projet intègre de vraies images
 Sentinel-2 (patches) en plus des agrégats NDVI scalaires.
 
+### B.2.5 — Analyse empirique sur le NOUVEAU jeu de données (Iowa, données RÉELLES mesurées)
+
+Contrairement à la première version de cette section, **la collecte réelle a été entièrement
+exécutée** (USDA NASS QuickStats + Google Earth Engine/Sentinel-2, voir `docs/DATA_CARD.md`) et
+les statistiques ci-dessous sont mesurées sur le dataset fusionné final réel
+(`data/interim/merged.csv`, 267 lignes, 99 comtés, 3 années 2019-2021), pas sur des données
+simulées.
+
+#### Caractéristiques mesurées
+
+| Caractéristique | Valeur mesurée |
+|---|---|
+| Lignes (train / val / test) | 184 / 42 / 41 (découpage par comté : 69 / 15 / 15 comtés) |
+| Comtés | 99 (Iowa) |
+| Années | 3 (2019, 2020, 2021) |
+| Dimension météo (continue) | 2 variables (`avg_temp_nasa`, `rainfall_mm_nasa`), **communes à tous les comtés d'une même année** |
+| Dimension NDVI (continue) | 7 variables mensuelles (`ndvi_04`…`ndvi_10`), **réelles** (Sentinel-2/Earth Engine) |
+| Valeurs manquantes (rendement, météo) | 0% |
+| Valeurs manquantes (NDVI, par mois) | 13 à 22% selon le mois (couverture nuageuse) — sous le seuil de tolérance configuré |
+
+#### Décomposition de variance du rendement (ANOVA, η²)
+
+| Variable groupante | η² (part de variance expliquée) |
+|---|---|
+| `fips` (comté) | **45,1 %** |
+| `year` (année) | **30,1 %** |
+
+**Le comté explique une part substantielle et mesurée de la variance du rendement (45,1 %)** —
+confirmant, avec de vraies données cette fois, l'hypothèse de modulation par comté retenue pour
+l'architecture (§B.2.4). C'est moins dominant que l'ancienne variable `crop` (85,7 %, sur
+l'ancien dataset à 9 cultures), ce qui est cohérent : ici une seule culture (maïs) élimine la
+plus grosse source de variance inter-modale observée précédemment, et le comté — plausiblement
+via la qualité du sol et le drainage — devient le facteur catégoriel dominant restant.
+
+**L'année explique aussi 30,1 % de la variance**, un effet non négligeable : le rendement moyen
+chute nettement en 2020 (175,0 bu/acre) par rapport à 2019 (194,3) et 2021 (200,3) — cohérent
+avec l'épisode réel du *derecho* (violente tempête de vent) qui a frappé l'Iowa en août 2020 et
+endommagé une large part des cultures de maïs de l'État. **Point important pour l'architecture**
+: les deux variables météo agrégées annuellement (température et pluie moyennes) ont une
+corrélation marginale faible avec le rendement (ci-dessous), donc **elles ne capturent pas, à
+elles seules, ce choc climatique de 2020** — une limite réelle de la granularité météo actuelle
+(un seul point pour tout l'État, voir `docs/DATA_CARD.md`, §4).
+
+#### Corrélations marginales avec le rendement
+
+| Variable | r (corrélation) |
+|---|---|
+| `avg_temp_nasa` | +0,07 |
+| `rainfall_mm_nasa` | +0,18 |
+| `ndvi_04` (avril) | -0,08 |
+| `ndvi_05` (mai) | -0,05 |
+| `ndvi_06` (juin) | +0,06 |
+| `ndvi_07` (juillet) | -0,08 |
+| `ndvi_08` (août) | +0,18 |
+| **`ndvi_09` (septembre)** | **+0,34** |
+| `ndvi_10` (octobre) | +0,25 |
+
+**Le NDVI de fin de saison (septembre, octobre) est nettement plus corrélé au rendement final
+que le NDVI de début de saison (avril-juillet, quasi nul).** C'est agronomiquement cohérent : en
+septembre-octobre, le maïs est proche de la maturité/récolte, et la vigueur de la végétation à
+ce stade reflète directement le potentiel de rendement ; en avril-juillet, le NDVI capture
+surtout la levée et la croissance végétative, plus bruitée et moins prédictive du rendement
+final. **Argument concret pour conserver les 7 valeurs mensuelles de NDVI dans l'encodeur**
+(plutôt qu'une seule moyenne saisonnière) : l'information utile n'est pas uniformément répartie
+sur les mois, un encodeur dense sur le vecteur complet peut apprendre à pondérer davantage les
+mois de fin de saison.
+
+#### ⚠️ Anomalie détectée et non totalement résolue
+
+Une partie des comtés (≈45-48% des lignes du dataset fusionné) partagent des valeurs NDVI
+**strictement identiques** (jusqu'au 15ᵉ chiffre après la virgule) avec un ou plusieurs autres
+comtés, la même année. Diagnostic mené : ce n'est **pas** un problème de petit échantillon de
+pixels (vérifié directement sur Earth Engine : les comtés concernés ont chacun plusieurs
+centaines de milliers de pixels de maïs distincts). La cause exacte n'a pas pu être élucidée
+dans le temps imparti (hypothèses non confirmées : artefact de `reduceRegions` sur des
+géométries de comtés adjacents, ou dégénérescence du composite médian Sentinel-2 en cas de
+couverture nuageuse totale sur une large zone un mois donné). **Ce point est documenté
+explicitement plutôt que caché** : un test de qualité dédié (`tests/test_quality.py::
+test_no_excessive_identical_ndvi_across_counties`) détecte toute aggravation future de cette
+anomalie, et elle devra être investiguée plus avant avant d'utiliser ces données pour un
+entraînement réel en Tâche 4.
+
+#### Mise à jour de la recommandation
+
+Les mesures confirment le choix d'une **fusion intermédiaire avec modulation FiLM conditionnée
+par le comté** (η²=45,1 %, hypothèse validée) et une **porte GMU** sur la contribution
+météo/NDVI (justifiée par la faible corrélation marginale de la météo actuelle, qui ne capture
+pas le choc de 2020 — la porte peut apprendre à moins pondérer une modalité peu informative pour
+une année donnée). Le volume reste modeste (184 lignes train, 69 comtés) : l'attention
+croisée/les transformers restent non justifiés.
+
 ## B.3 — Architecture et algorithmes proposés
+
+> **Mise à jour pour le nouveau jeu de données** : la variable de conditionnement FiLM est
+> désormais le **comté** (`fips`) au lieu de `(crop, country)`, et le NDVI est un vecteur de
+> plusieurs valeurs mensuelles au lieu d'un scalaire unique. L'implémentation à jour est dans
+> `src/fusion/fusion_module.py` (classe `FusionModule`) ; voir `tests/test_fusion_module.py`
+> pour la vérification de bout en bout sur un batch réel du pipeline.
 
 ### B.3.1 Schéma d'architecture
 
 ![Architecture de fusion](figures/architecture_fusion.png)
 
+> Le schéma ci-dessus illustre encore l'ancienne variante (crop/country) ; voir
+> `scripts/build_architecture_diagram.py` à régénérer avec les nouvelles entrées si une
+> figure à jour est nécessaire pour le rapport.
+
 | Entrée | Encodeur | Dimension de sortie | Pré-entraîné ? |
 |---|---|---|---|
-| `crop` (9 valeurs) | `nn.Embedding(9, 8)` | 8 | Non (appris de zéro, catégories propres au dataset) |
-| `country` (4 valeurs) | `nn.Embedding(4, 4)` | 4 | Non |
-| Météo (5 continues, normalisées train-only, §Partie A) | MLP dense `5 → 16 → 16` (ReLU) | 16 | Non |
-| NDVI (1 continue) | MLP dense `1 → 8` (ReLU) | 8 | Non |
+| `fips` (comté, jusqu'à ~99 valeurs en Iowa) | `nn.Embedding(n_counties, 8)` | 8 | Non (appris de zéro) |
+| Météo (2 continues : `avg_temp_nasa`, `rainfall_mm_nasa`, normalisées train-only) | MLP dense `2 → 16 → 16` (ReLU) | 16 | Non |
+| NDVI (jusqu'à 7 continues : `ndvi_04`…`ndvi_10`, une par mois avril-octobre) | MLP dense `7 → 16` (ReLU) | 16 | Non |
 
 ### B.3.2 Description formelle du module de fusion
 
-Notations : `e_crop ∈ R^8`, `e_country ∈ R^4`, `h_meteo ∈ R^16`, `h_ndvi ∈ R^8`.
+Notations : `e_fips ∈ R^8` (embedding de comté), `h_meteo ∈ R^16`, `h_ndvi ∈ R^16`.
 `m_meteo, m_ndvi ∈ {0,1}` : masques de présence de modalité (1 = présente).
 
-**Conditionnement catégoriel :**
+**Conditionnement catégoriel (comté) :**
 ```
-c = [e_crop ; e_country]                      # c ∈ R^12
+c = e_fips                                    # c ∈ R^8
 ```
 
-**FiLM (la culture/pays modulent la météo ET le NDVI) :**
+**FiLM (le comté module la météo ET le NDVI) :**
 ```
 (γ_m, β_m) = MLP_FiLM_meteo(c)                 # γ_m, β_m ∈ R^16
 h_meteo'   = γ_m ⊙ h_meteo + β_m
-(γ_n, β_n) = MLP_FiLM_ndvi(c)                  # γ_n, β_n ∈ R^8
+(γ_n, β_n) = MLP_FiLM_ndvi(c)                  # γ_n, β_n ∈ R^16
 h_ndvi'    = γ_n ⊙ h_ndvi + β_n
 ```
 
 **Porte GMU sur le vecteur fusionné continu (apprend à pondérer météo vs NDVI) :**
 ```
-u          = [h_meteo' ; h_ndvi']              # u ∈ R^24
-g          = σ(W_g · u + b_g)                  # g ∈ R^24, porte element-wise
+u          = [h_meteo' ; h_ndvi']              # u ∈ R^32
+g          = σ(W_g · u + b_g)                  # g ∈ R^32, porte element-wise
 z_continu  = g ⊙ u
 ```
 
@@ -207,33 +325,34 @@ h_meteo' ← h_meteo' · m_meteo     (et de même pour h_ndvi' · m_ndvi, avant 
 
 **Vecteur fusionné final et tête de prédiction :**
 ```
-z   = [c ; z_continu]                          # z ∈ R^36
-ŷ   = MLP_tete(z)                              # ŷ ∈ R (rendement predit)
+z   = [c ; z_continu]                          # z ∈ R^40
+ŷ   = MLP_tete(z)                              # ŷ ∈ R (rendement predit, bu/acre)
 ```
 
 ### B.3.3 Pseudo-algorithme (passe avant + entraînement)
 
 ```
-Entrees : batch {crop, country, x_meteo, x_ndvi, m_meteo, m_ndvi}, y (rendement reel)
-Parametres : Emb_crop, Emb_country, Enc_meteo, Enc_ndvi, FiLM_meteo, FiLM_ndvi, W_g/b_g, Tete
+Entrees : batch {fips, x_meteo, x_ndvi, m_meteo, m_ndvi}, y (rendement reel, bu/acre)
+Parametres : Emb_fips, Enc_meteo, Enc_ndvi, FiLM_meteo, FiLM_ndvi, W_g/b_g, Tete
 
-1.  e_crop    <- Emb_crop(crop)                       # (batch, 8)
-2.  e_country <- Emb_country(country)                 # (batch, 4)
-3.  c         <- concat(e_crop, e_country)             # (batch, 12)
-4.  h_meteo   <- Enc_meteo(x_meteo) * m_meteo          # (batch, 16) ; masque modalite absente
-5.  h_ndvi    <- Enc_ndvi(x_ndvi) * m_ndvi             # (batch, 8)
-6.  (gamma_m, beta_m) <- FiLM_meteo(c)
-7.  h_meteo'  <- gamma_m * h_meteo + beta_m
-8.  (gamma_n, beta_n) <- FiLM_ndvi(c)
-9.  h_ndvi'   <- gamma_n * h_ndvi + beta_n
-10. u         <- concat(h_meteo', h_ndvi')             # (batch, 24)
-11. g         <- sigmoid(W_g . u + b_g)                # porte GMU
-12. z_continu <- g * u
-13. z         <- concat(c, z_continu)                  # (batch, 36)
-14. y_hat     <- Tete(z)                               # (batch, 1)
-15. L         <- MSE(y_hat, y) + lambda * L_aux        # L_aux optionnelle (voir B.3.4)
-16. retropropagation, mise a jour de tous les parametres (Adam)
+1.  e_fips    <- Emb_fips(fips)                        # (batch, 8)
+2.  c         <- e_fips                                # (batch, 8)
+3.  h_meteo   <- Enc_meteo(x_meteo) * m_meteo          # (batch, 16) ; masque modalite absente
+4.  h_ndvi    <- Enc_ndvi(x_ndvi) * m_ndvi             # (batch, 16)
+5.  (gamma_m, beta_m) <- FiLM_meteo(c)
+6.  h_meteo'  <- gamma_m * h_meteo + beta_m
+7.  (gamma_n, beta_n) <- FiLM_ndvi(c)
+8.  h_ndvi'   <- gamma_n * h_ndvi + beta_n
+9.  u         <- concat(h_meteo', h_ndvi')             # (batch, 32)
+10. g         <- sigmoid(W_g . u + b_g)                # porte GMU
+11. z_continu <- g * u
+12. z         <- concat(c, z_continu)                  # (batch, 40)
+13. y_hat     <- Tete(z)                               # (batch, 1)
+14. L         <- MSE(y_hat, y) + lambda * L_aux        # L_aux optionnelle (voir B.3.4)
+15. retropropagation, mise a jour de tous les parametres (Adam)
 ```
+
+Implémentation : `src/fusion/fusion_module.py` (`FusionModule`, `build_batch_from_dataframe`).
 
 ### B.3.4 Fonction de perte
 
@@ -250,40 +369,43 @@ d'origine), utile comme régularisation quand peu de données sont disponibles.
 
 - **Modalité manquante** : masque explicite `m_meteo`/`m_ndvi` (déjà dans le pseudo-algorithme)
   — si une modalité est absente, son vecteur encodé est mis à zéro avant la porte GMU, qui
-  peut alors apprendre à reporter tout le poids sur l'autre modalité continue.
+  peut alors apprendre à reporter tout le poids sur l'autre modalité continue. Pertinent en
+  particulier pour le NDVI réel, qui peut manquer un mois donné pour un comté trop nuageux
+  (voir `docs/DATA_CARD.md`, §4) — contrairement à l'ancien NDVI simulé qui ne manquait jamais.
 - **Modality dropout à l'entraînement** : sur chaque exemple d'entraînement, masquer
   aléatoirement le NDVI avec une probabilité `p_dropout` (ex. 0.3), même quand il est présent,
-  pour habituer le réseau à fonctionner sans lui — important vu que le NDVI est actuellement
-  une donnée simulée, peu fiable par construction.
+  pour habituer le réseau à fonctionner sans lui.
 - **Déséquilibre entre modalités** : la porte GMU (§B.3.2) sert justement cet objectif —
-  plutôt que de fixer un poids fixe entre météo et NDVI, le réseau apprend, par exemple, la
-  pondération adaptée ; on peut vérifier après entraînement que `g` associé au NDVI reste
-  proche de 0 tant qu'il reste simulé (test d'ablation, voir §B.3.7).
+  plutôt que de fixer un poids fixe entre météo et NDVI, le réseau apprend la pondération
+  adaptée ; à vérifier après entraînement sur les vraies données (test d'ablation, §B.3.7).
 
 ### B.3.6 Baselines de comparaison
 
 | Baseline | Description |
 |---|---|
-| Unimodal — crop/country seuls | `Tete(concat(e_crop, e_country))`, sans aucune variable continue — mesure combien de signal est déjà capté par les catégories seules (attendu : déjà fort, vu η²=99.5% en §B.2.2). |
-| Unimodal — météo seule | MLP sur les 5 variables météo seules (sans crop/country) — mesure le signal météo brut, sans conditionnement. |
-| Unimodal — NDVI seul | MLP sur `ndvi_mean` seul — attendu proche du niveau de base (bruit). |
-| Fusion simple (concaténation) | `Tete(concat(e_crop, e_country, h_meteo, h_ndvi))`, sans FiLM ni GMU — mesure l'apport réel de la modulation conditionnelle par rapport à une simple concaténation. |
+| Unimodal — comté seul | `Tete(e_fips)`, sans aucune variable continue — mesure combien de signal est capté par la seule identité du comté (ex. effet sol/qualité des terres), sans météo ni NDVI. |
+| Unimodal — météo seule | MLP sur les 2 variables météo seules (sans comté) — mesure le signal météo brut, sans conditionnement. **Limite connue** : la météo étant identique pour tous les comtés d'une même année dans cette version (voir `docs/DATA_CARD.md`, §4), ce baseline ne peut capter qu'un effet inter-annuel, pas inter-comté. |
+| Unimodal — NDVI seul | MLP sur les variables `ndvi_04`…`ndvi_10` seules — mesure le signal de croissance végétative brut. |
+| Fusion simple (concaténation) | `Tete(concat(e_fips, h_meteo, h_ndvi))`, sans FiLM ni GMU — mesure l'apport réel de la modulation conditionnelle par rapport à une simple concaténation. |
 | Fusion tardive | Un modèle par modalité (ridge/MLP), moyenne pondérée des prédictions. |
-| Ridge / Random Forest sur toutes les variables (one-hot crop/country + continues) | Baseline non neuronale classique, pour vérifier qu'un réseau de fusion apporte un gain réel par rapport à un modèle simple. |
+| Ridge / Random Forest sur toutes les variables (one-hot comté + continues) | Baseline non neuronale classique, pour vérifier qu'un réseau de fusion apporte un gain réel par rapport à un modèle simple. |
 
 ### B.3.7 Protocole d'évaluation
 
-- **Métriques** : RMSE et R² sur le rendement (régression). F1/accuracy si une tâche de
-  classification de stress hydrique est ajoutée plus tard (mentionnée en Tâche 1, pas encore
-  dans le pipeline actuel).
-- **Découpage** : train 2008-2011 / val 2012 / test 2013 (déjà posé en Partie A, jamais de
-  split aléatoire ligne à ligne — voir `docs/DATA_CARD.md`).
+- **Métriques** : RMSE et R² sur le rendement (régression, en bu/acre).
+- **Découpage** : par **comté** (`src/preprocessing/split.py`, stratégie `by_entity`), jamais
+  par année vu le faible nombre d'années disponibles (3) ni ligne à ligne au hasard — un comté
+  donné n'apparaît que dans un seul des trois ensembles train/val/test (voir
+  `docs/DATA_CARD.md`, §4).
 - **Ablations prévues** :
   - Retirer le NDVI (`m_ndvi=0` pour toutes les lignes) → comparer le RMSE avec/sans.
-  - Retirer la météo (`m_meteo=0`) → mesurer la dépendance du modèle à cette modalité.
-  - Remplacer FiLM+GMU par une simple concaténation → quantifier l'apport du conditionnement.
-  - Inspecter la valeur moyenne de la porte `g` par modalité, par culture — vérifier qu'elle
-    est cohérente avec les corrélations conditionnelles mesurées en §B.2.2.
+  - Retirer la météo (`m_meteo=0`) → mesurer la dépendance du modèle à cette modalité (à
+    nuancer vu sa granularité grossière actuelle, §B.3.6).
+  - Remplacer FiLM+GMU par une simple concaténation → quantifier l'apport du conditionnement
+    par comté.
+  - Inspecter la valeur moyenne de la porte `g` par modalité, par comté — à mettre en regard
+    d'une ANOVA du rendement par comté (à faire une fois les vraies données collectées, voir
+    §B.2.5) pour vérifier si la modulation apprise reflète un vrai effet de sol/microclimat.
 
 ### B.3.8 Intégration au pipeline (Partie A)
 

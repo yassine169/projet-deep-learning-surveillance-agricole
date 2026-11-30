@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sys
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -17,113 +17,134 @@ from src.common.stats_report import write_stage_report
 STAGE = "ingest_ndvi"
 
 
-def _stable_seed(base_seed: int, country: str, year: int) -> int:
-    key = f"{base_seed}:{country}:{year}".encode()
+def _month_col(month: int) -> str:
+    return f"ndvi_{month:02d}"
+
+
+def _stable_seed(base_seed: int, fips: str, year: int, month: int) -> int:
+    key = f"{base_seed}:{fips}:{year}:{month}".encode()
     return int(hashlib.sha256(key).hexdigest()[:8], 16)
 
 
-def simulate_ndvi(params: dict, logger) -> pd.DataFrame:
+def resolve_target_fips(params: dict, logger) -> list[str]:
+    """Comtes a couvrir par le NDVI simule : alignes sur le rendement deja collecte s'il
+    existe (reel ou simule), sinon repli sur region.fixture_fips. Evite une fusion vide
+    quand yield.source=real a deja tourne mais pas encore ndvi.source=real (voir
+    docs/DATA_CARD.md)."""
+    yield_path = Path(params["paths"]["yield_csv"])
+    if yield_path.exists():
+        try:
+            df_yield = pd.read_csv(yield_path, dtype={"fips": str})
+            fips_list = sorted(df_yield["fips"].dropna().unique().tolist())
+            if fips_list:
+                logger.info(
+                    "NDVI simule aligne sur les %d comte(s) deja presents dans %s.",
+                    len(fips_list), yield_path,
+                )
+                return fips_list
+        except Exception as exc:
+            logger.warning(
+                "Impossible de lire %s pour aligner le NDVI simule (%s) - repli sur region.fixture_fips.",
+                yield_path, exc,
+            )
+    return params["region"]["fixture_fips"]
+
+
+def simulate_ndvi(params: dict, logger, target_fips: list[str] | None = None) -> pd.DataFrame:
     logger.warning(
-        "NDVI SIMULE (bruit aleatoire, pas une vraie mesure satellite) - "
-        "voir configs/params.yaml: ndvi.source pour activer la collecte reelle."
+        "NDVI SIMULE (bruit aleatoire, pas une vraie mesure Sentinel-2) - "
+        "voir configs/params.yaml: ndvi.source pour activer la collecte reelle "
+        "(necessite un compte de service Google Earth Engine)."
     )
     cfg = params["ndvi"]["simulated"]
+    months = params["ndvi"]["months"]
     base_seed = params["seed"]
+    fips_list = target_fips if target_fips is not None else params["region"]["fixture_fips"]
 
     records = []
-    for country in params["countries"]:
+    for fips in fips_list:
         for year in get_years(params):
-            rng = np.random.default_rng(_stable_seed(base_seed, country, year))
-            value = np.clip(rng.normal(loc=cfg["mean"], scale=cfg["std"]), cfg["clip_min"], cfg["clip_max"])
-            records.append({"country": country, "year": year, "ndvi_mean": round(float(value), 3)})
+            row = {"fips": fips, "year": year}
+            for month in months:
+                rng = np.random.default_rng(_stable_seed(base_seed, fips, year, month))
+                value = np.clip(rng.normal(loc=cfg["mean"], scale=cfg["std"]), cfg["clip_min"], cfg["clip_max"])
+                row[_month_col(month)] = round(float(value), 3)
+            records.append(row)
     return pd.DataFrame(records)
 
 
-def _bbox_around(lat: float, lon: float, half_side_deg: float) -> list[float]:
-    return [lon - half_side_deg, lat - half_side_deg, lon + half_side_deg, lat + half_side_deg]
+def _init_earth_engine(params: dict, logger):
+    import ee
 
+    key_file = os.environ.get("GEE_SERVICE_ACCOUNT_KEY_FILE")
+    account_email = os.environ.get("GEE_SERVICE_ACCOUNT_EMAIL")
+    project = os.environ.get("GEE_PROJECT") or params["ndvi"]["real"]["gee_project"]
 
-def fetch_real_ndvi_for_country_year(
-    country: str, lat: float, lon: float, year: int, params: dict, logger
-) -> float | None:
-    import planetary_computer
-    import rasterio
-    from pystac_client import Client
-    from rasterio.warp import transform_bounds
-    from rasterio.windows import from_bounds
-
-    ndvi_cfg = params["ndvi"]["real"]
-    catalog = Client.open(ndvi_cfg["stac_url"], modifier=planetary_computer.sign_inplace)
-
-    bbox = _bbox_around(lat, lon, ndvi_cfg["half_bbox_deg"])
-    search = catalog.search(
-        collections=[ndvi_cfg["collection"]],
-        bbox=bbox,
-        datetime=f"{year}-01-01/{year}-12-31",
-        query={"eo:cloud_cover": {"lt": ndvi_cfg["max_cloud_cover_pct"]}},
-        max_items=1,
-        sortby=[{"field": "eo:cloud_cover", "direction": "asc"}],
-    )
-    items = list(search.item_collection())
-    if not items:
-        logger.warning(
-            "Aucune scene Sentinel-2 trouvee pour %s/%s (bbox=%s, cloud<%s%%).",
-            country, year, bbox, ndvi_cfg["max_cloud_cover_pct"],
+    if not key_file or not account_email:
+        raise RuntimeError(
+            "GEE_SERVICE_ACCOUNT_EMAIL / GEE_SERVICE_ACCOUNT_KEY_FILE absents de l'environnement (.env). "
+            "Cree un compte de service Earth Engine (console Google Cloud) et renseigne ces deux variables."
         )
-        return None
+    if not Path(key_file).exists():
+        raise FileNotFoundError(f"Fichier de cle de compte de service introuvable : {key_file}")
 
-    item = items[0]
-    logger.info(
-        "Scene retenue pour %s/%s : %s (nuages=%.1f%%)",
-        country, year, item.id, item.properties.get("eo:cloud_cover", float("nan")),
-    )
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        with rasterio.open(item.assets["B04"].href) as red_ds:
-            bbox_proj = transform_bounds("EPSG:4326", red_ds.crs, *bbox)
-            window = from_bounds(*bbox_proj, transform=red_ds.transform)
-            red = red_ds.read(1, window=window).astype("float32")
-        with rasterio.open(item.assets["B08"].href) as nir_ds:
-            bbox_proj = transform_bounds("EPSG:4326", nir_ds.crs, *bbox)
-            window = from_bounds(*bbox_proj, transform=nir_ds.transform)
-            nir = nir_ds.read(1, window=window, out_shape=red.shape).astype("float32")
-        with rasterio.open(item.assets["SCL"].href) as scl_ds:
-            bbox_proj = transform_bounds("EPSG:4326", scl_ds.crs, *bbox)
-            window = from_bounds(*bbox_proj, transform=scl_ds.transform)
-            scl = scl_ds.read(
-                1, window=window, out_shape=red.shape, resampling=rasterio.enums.Resampling.nearest
-            )
-
-    cloud_mask = np.isin(scl, ndvi_cfg["scl_cloud_classes"])
-    denom = nir + red
-    with np.errstate(divide="ignore", invalid="ignore"):
-        ndvi = np.where(denom != 0, (nir - red) / denom, np.nan)
-    ndvi = np.where(cloud_mask, np.nan, ndvi)
-
-    valid_ratio = np.isfinite(ndvi).mean()
-    if valid_ratio < 0.05:
-        logger.warning(
-            "%s/%s : trop de pixels nuageux/invalides (%.1f%% valides), NDVI ecarte.",
-            country, year, valid_ratio * 100,
-        )
-        return None
-
-    return float(np.nanmean(ndvi))
+    credentials = ee.ServiceAccountCredentials(account_email, key_file)
+    ee.Initialize(credentials, project=project)
+    logger.info("Earth Engine initialise (projet=%s, compte de service=%s).", project, account_email)
+    return ee
 
 
 def collect_real_ndvi(params: dict, logger) -> pd.DataFrame:
-    records = []
-    for country, (lat, lon) in params["countries"].items():
-        for year in get_years(params):
-            try:
-                value = fetch_real_ndvi_for_country_year(country, lat, lon, year, params, logger)
-            except Exception as exc:
-                logger.error("Echec collecte NDVI reelle pour %s/%s : %s", country, year, exc)
-                value = None
-            if value is not None:
-                records.append({"country": country, "year": year, "ndvi_mean": round(value, 3)})
-    return pd.DataFrame(records)
+    ee = _init_earth_engine(params, logger)
+    cfg = params["ndvi"]["real"]
+    region = params["region"]
+    months = params["ndvi"]["months"]
+
+    counties = ee.FeatureCollection(region["counties_collection"]).filter(
+        ee.Filter.eq("STATEFP", region["state_fips"])
+    )
+    cloud_classes = cfg["scl_cloud_classes"]
+
+    def mask_clouds(img):
+        scl = img.select("SCL")
+        ok = scl.neq(cloud_classes[0])
+        for cls in cloud_classes[1:]:
+            ok = ok.And(scl.neq(cls))
+        return img.updateMask(ok)
+
+    def monthly_ndvi(year: int):
+        corn = ee.Image(cfg["cdl_collection_template"].format(year=year)).select("cropland").eq(cfg["corn_cdl_code"])
+        bands = []
+        for month in months:
+            start = ee.Date.fromYMD(year, month, 1)
+            comp = (
+                ee.ImageCollection(cfg["s2_collection"])
+                .filterDate(start, start.advance(1, "month"))
+                .filterBounds(counties)
+                .map(mask_clouds)
+                .median()
+            )
+            bands.append(comp.normalizedDifference(["B8", "B4"]).rename(_month_col(month)))
+        return ee.Image.cat(bands).updateMask(corn)
+
+    all_records = []
+    for year in get_years(params):
+        fc = monthly_ndvi(year).reduceRegions(
+            collection=counties,
+            reducer=ee.Reducer.mean(),
+            scale=cfg["scale"],
+            tileScale=cfg["tile_scale"],
+        )
+        features = fc.getInfo()["features"]
+        for feature in features:
+            props = feature["properties"]
+            row = {"fips": props.get("GEOID"), "year": year}
+            for month in months:
+                row[_month_col(month)] = props.get(_month_col(month))
+            all_records.append(row)
+        logger.info("Earth Engine : %d comtes recuperes pour l'annee %d.", len(features), year)
+
+    return pd.DataFrame(all_records)
 
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
@@ -132,26 +153,33 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
 
     source = params["ndvi"]["source"]
     if source == "real":
-        df_ndvi = collect_real_ndvi(params, logger)
-        out_path = Path(params["paths"]["ndvi_real_csv"])
-        if df_ndvi.empty:
-            logger.error("Collecte NDVI reelle vide, bascule sur le mode simule pour ne pas bloquer le pipeline.")
-            df_ndvi = simulate_ndvi(params, logger)
+        try:
+            df_ndvi = collect_real_ndvi(params, logger)
+            if df_ndvi.empty:
+                raise RuntimeError("Collecte Earth Engine vide.")
+            out_path = Path(params["paths"]["ndvi_real_csv"])
+        except Exception as exc:
+            logger.error(
+                "Collecte NDVI reelle impossible (%s) - bascule sur le mode simule pour ne pas bloquer le pipeline.",
+                exc,
+            )
+            target_fips = resolve_target_fips(params, logger)
+            df_ndvi = simulate_ndvi(params, logger, target_fips)
             out_path = Path(params["paths"]["ndvi_csv"])
             source = "simulated (fallback)"
     else:
-        df_ndvi = simulate_ndvi(params, logger)
+        target_fips = resolve_target_fips(params, logger)
+        df_ndvi = simulate_ndvi(params, logger, target_fips)
         out_path = Path(params["paths"]["ndvi_csv"])
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     df_ndvi.to_csv(out_path, index=False)
-    logger.info("NDVI (%s) sauvegarde : %s (%d lignes)", source, out_path, len(df_ndvi))
+    logger.info("NDVI (%s) sauvegarde : %s (%d lignes).", source, out_path, len(df_ndvi))
 
-    n_expected = len(params["countries"]) * len(get_years(params))
     write_stage_report(
         params["paths"]["reports_dir"],
         STAGE,
-        n_in=n_expected,
+        n_in=len(df_ndvi),
         n_out=len(df_ndvi),
         extra={"source": source},
     )

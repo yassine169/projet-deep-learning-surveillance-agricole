@@ -18,14 +18,14 @@ BANNER = "=" * 72
 def inject_missing_value(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df.loc[0, "avg_temp_nasa"] = None
-    print(f"[INJECTION] Valeur manquante placee dans avg_temp_nasa, ligne 0 ({df.loc[0, 'country']}, {df.loc[0, 'year']}).")
+    print(f"[INJECTION] Valeur manquante placee dans avg_temp_nasa, ligne 0 (annee {df.loc[0, 'year']}).")
     return df
 
 
 def inject_aberrant_value(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df.loc[0, "avg_temp_nasa"] = 999.0
-    print(f"[INJECTION] Temperature aberrante (999 C) placee ligne 0 ({df.loc[0, 'country']}, {df.loc[0, 'year']}).")
+    print(f"[INJECTION] Temperature aberrante (999 C) placee ligne 0 (annee {df.loc[0, 'year']}).")
     return df
 
 
