@@ -1,0 +1,24 @@
+{
+  "variant": "fusion_simple",
+  "n_test": 41,
+  "n_params": 1681,
+  "test_rmse": 16.95477294921875,
+  "test_r2": 0.31113457679748535,
+  "ablation_modality_masked": {
+    "county": {
+      "rmse_with_modality_masked": 19.5455322265625,
+      "r2_with_modality_masked": 0.08452725410461426,
+      "rmse_degradation": 2.59075927734375
+    },
+    "weather": {
+      "rmse_with_modality_masked": 146.3592987060547,
+      "r2_with_modality_masked": -50.33233642578125,
+      "rmse_degradation": 129.40452575683594
+    },
+    "ndvi": {
+      "rmse_with_modality_masked": 41.79914093017578,
+      "r2_with_modality_masked": -3.186828136444092,
+      "rmse_degradation": 24.84436798095703
+    }
+  }
+}

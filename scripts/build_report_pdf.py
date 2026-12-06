@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import re
 from pathlib import Path
 
@@ -7,8 +8,6 @@ import markdown
 from xhtml2pdf import pisa
 
 REPORT_DIR = Path("docs/rapport")
-MD_PATH = REPORT_DIR / "rapport.md"
-PDF_PATH = REPORT_DIR / "rapport.pdf"
 
 CSS = """
 @page {
@@ -36,9 +35,10 @@ hr { border: none; border-top: 0.5pt solid #ccc; margin: 14pt 0; }
 .title-page h1 { font-size: 26pt; }
 """
 
-FOOTER_HTML = """
+def footer_html(label: str) -> str:
+    return f"""
 <div id="footer_content" style="text-align:center;font-size:8pt;color:#777;">
-Page <pdf:pagenumber> / <pdf:pagecount> — Projet 7, Surveillance agricole par télédétection — Tâche 3
+Page <pdf:pagenumber> / <pdf:pagecount> — Projet 7, Surveillance agricole par télédétection — {label}
 </div>
 """
 
@@ -56,22 +56,30 @@ def fix_image_paths(html: str, base_dir: Path) -> str:
 
 
 def main() -> None:
-    md_text = MD_PATH.read_text(encoding="utf-8")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", default="rapport.md", help="Fichier markdown dans docs/rapport/")
+    parser.add_argument("--label", default="Tache 3", help="Libelle affiche en pied de page")
+    args = parser.parse_args()
+
+    md_path = REPORT_DIR / args.source
+    pdf_path = md_path.with_suffix(".pdf")
+
+    md_text = md_path.read_text(encoding="utf-8")
     body_html = markdown.markdown(md_text, extensions=["tables", "fenced_code", "toc"])
     body_html = fix_image_paths(body_html, REPORT_DIR)
 
     full_html = f"""<html><head><meta charset="utf-8"><style>{CSS}</style></head>
 <body>
-{FOOTER_HTML}
+{footer_html(args.label)}
 {body_html}
 </body></html>"""
 
-    with PDF_PATH.open("wb") as f:
+    with pdf_path.open("wb") as f:
         result = pisa.CreatePDF(full_html, dest=f)
 
     if result.err:
         raise RuntimeError(f"Erreurs xhtml2pdf : {result.err}")
-    print(f"PDF genere : {PDF_PATH} ({PDF_PATH.stat().st_size // 1024} Ko)")
+    print(f"PDF genere : {pdf_path} ({pdf_path.stat().st_size // 1024} Ko)")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,6 @@
+vars:
+  - configs/params.yaml
+
 stages:
   ingest_yield:
     cmd: python -m src.ingestion.ingest_yield
@@ -145,3 +148,79 @@ stages:
       - data/raw/ndvi_simulated.csv
       - src
       - tests
+
+  train:
+    foreach: ${train.variants}
+    do:
+      cmd: python -m src.train --model-config configs/models/${item}.yaml
+      deps:
+        - data/processed/train.csv
+        - data/processed/val.csv
+        - data/processed/test.csv
+        - data/processed/normalization_stats.json
+        - configs/models/${item}.yaml
+        - src/train.py
+        - src/data
+        - src/models
+        - src/common
+      params:
+        - configs/params.yaml:
+            - train
+      outs:
+        - models/${item}/model.pt
+        - models/${item}/county_vocab.json
+        - models/${item}/model_config.yaml
+        - reports/plots/${item}_learning_curve.png:
+            cache: false
+      metrics:
+        - reports/train_${item}_seeds.json:
+            cache: false
+
+  evaluate:
+    foreach: ${train.variants}
+    do:
+      cmd: python -m src.evaluate --variant ${item}
+      deps:
+        - models/${item}/model.pt
+        - models/${item}/county_vocab.json
+        - models/${item}/model_config.yaml
+        - data/processed/test.csv
+        - src/evaluate.py
+        - src/data
+        - src/models
+        - src/common
+      outs:
+        - reports/plots/${item}_pred_vs_actual.png:
+            cache: false
+        - reports/plots/${item}_residuals.png:
+            cache: false
+      metrics:
+        - reports/metrics_${item}.json:
+            cache: false
+
+  analyze_results:
+    cmd: python -m src.analyze_results
+    deps:
+      - src/analyze_results.py
+      - src/common
+      - reports/train_unimodal_weather_seeds.json
+      - reports/train_unimodal_ndvi_seeds.json
+      - reports/train_unimodal_county_seeds.json
+      - reports/train_fusion_simple_seeds.json
+      - reports/train_fusion_retenue_seeds.json
+      - reports/metrics_unimodal_weather.json
+      - reports/metrics_unimodal_ndvi.json
+      - reports/metrics_unimodal_county.json
+      - reports/metrics_fusion_simple.json
+      - reports/metrics_fusion_retenue.json
+    params:
+      - configs/params.yaml:
+          - train.variants
+    outs:
+      - reports/plots/comparison_rmse.png:
+          cache: false
+    metrics:
+      - reports/results_table.csv:
+          cache: false
+      - reports/results_analysis.json:
+          cache: false

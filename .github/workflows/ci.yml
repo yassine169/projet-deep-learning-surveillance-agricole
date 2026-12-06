@@ -27,13 +27,18 @@ jobs:
       - name: Lint (ruff)
         run: .venv/bin/python -m ruff check src tests scripts
 
-      - name: Configurer l'echantillon reduit pour la CI
+      - name: Configurer l'echantillon reduit et l'entrainement de fumee pour la CI
         run: |
           .venv/bin/python -c "
           import yaml
           with open('configs/params.yaml') as f:
               p = yaml.safe_load(f)
           p['sample'] = True
+          # Entrainement de fumee (Tache 4, D.4) : 1 seule epoque, 1 seule graine --
+          # objectif = detecter les regressions de code, pas obtenir des performances.
+          p['train']['epochs'] = 1
+          p['train']['patience'] = 1
+          p['train']['seeds'] = [42]
           with open('configs/params.yaml', 'w') as f:
               yaml.safe_dump(p, f, sort_keys=False, allow_unicode=True)
           "
@@ -51,9 +56,11 @@ jobs:
           source .venv/bin/activate
           dvc status
 
-      - name: Publier les rapports de qualite generes
+      - name: Publier les rapports de qualite et les modeles generes
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: quality-reports
-          path: reports/
+          path: |
+            reports/
+            models/

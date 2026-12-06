@@ -1,0 +1,6 @@
+name: unimodal_weather
+modalities: [weather]
+encoders:
+  weather: {hidden_dim: 16}
+fusion: {name: concat}
+modality_dropout: 0.0

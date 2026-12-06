@@ -5,8 +5,8 @@ stages:
     deps:
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     - path: src/ingestion/ingest_yield.py
       hash: md5
@@ -71,8 +71,8 @@ stages:
     deps:
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     - path: src/ingestion/ingest_weather.py
       hash: md5
@@ -131,8 +131,8 @@ stages:
     deps:
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     - path: src/ingestion/ingest_ndvi.py
       hash: md5
@@ -224,13 +224,13 @@ stages:
       size: 196
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     - path: src/validation
       hash: md5
-      md5: 02b8809aaa525e04a5a0c1f0614a72cb.dir
-      size: 8349
+      md5: 6eab0cf4817a5257eecda1a993c0b303.dir
+      size: 8123
       nfiles: 6
     params:
       configs/params.yaml:
@@ -259,7 +259,7 @@ stages:
     outs:
     - path: reports/validate_raw_stats.json
       hash: md5
-      md5: 2932aa0560a044f13d802b9f7ec07e44
+      md5: 83c62e933761b6cafcac4de46e1827d5
       size: 129
   clean_yield:
     cmd: python -m src.preprocessing.clean_yield
@@ -270,12 +270,12 @@ stages:
       size: 7160
     - path: reports/validate_raw_stats.json
       hash: md5
-      md5: 2932aa0560a044f13d802b9f7ec07e44
+      md5: 83c62e933761b6cafcac4de46e1827d5
       size: 129
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     - path: src/preprocessing/clean_yield.py
       hash: md5
@@ -324,12 +324,12 @@ stages:
       size: 196
     - path: src/alignment/align.py
       hash: md5
-      md5: d8535adfd2f4526ebe4b8c7381510f9e
-      size: 3308
+      md5: 89525fb21a120ea0e7827e272dbd098e
+      size: 3165
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     params:
       configs/params.yaml:
@@ -339,23 +339,23 @@ stages:
     outs:
     - path: data/interim/merged.csv
       hash: md5
-      md5: fe4cb786f2400ebd7a80422f5c90f75f
-      size: 43857
+      md5: 2fda5401cce12a0596b16d18e06695e5
+      size: 26049
     - path: reports/align_stats.json
       hash: md5
-      md5: 81c66295b1cb836f6c093ff66b75bbee
-      size: 971
+      md5: fdce3f2a4a59aac0033348276f305950
+      size: 1043
   split:
     cmd: python -m src.preprocessing.split
     deps:
     - path: data/interim/merged.csv
       hash: md5
-      md5: fe4cb786f2400ebd7a80422f5c90f75f
-      size: 43857
+      md5: 2fda5401cce12a0596b16d18e06695e5
+      size: 26049
     - path: src/common
       hash: md5
-      md5: 3df6934751eabb86161a41168789fb13.dir
-      size: 7026
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
       nfiles: 10
     - path: src/preprocessing/split.py
       hash: md5
@@ -385,20 +385,20 @@ stages:
     outs:
     - path: data/processed/normalization_stats.json
       hash: md5
-      md5: ced1bf93140facfa08b606a862e9eced
-      size: 798
+      md5: d9ad110ff9b24b1edbf66c9225ea6670
+      size: 795
     - path: data/processed/test.csv
       hash: md5
-      md5: f5927ad2687c0ccf9d003c3359763452
-      size: 7521
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
     - path: data/processed/train.csv
       hash: md5
-      md5: fc723032db2b2bc95693331d5deab2f4
-      size: 29493
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
     - path: data/processed/val.csv
       hash: md5
-      md5: 01bf2f7ac607539b4810fa87455f2d48
-      size: 7167
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
     - path: reports/split_stats.json
       hash: md5
       md5: dad38208e22248248b72488ca324c676
@@ -408,24 +408,24 @@ stages:
     deps:
     - path: data/interim/merged.csv
       hash: md5
-      md5: fe4cb786f2400ebd7a80422f5c90f75f
-      size: 43857
+      md5: 2fda5401cce12a0596b16d18e06695e5
+      size: 26049
     - path: data/interim/yield_clean.csv
       hash: md5
       md5: 36d54f7f54e7f673297ce9d337e46f72
       size: 6918
     - path: data/processed/test.csv
       hash: md5
-      md5: f5927ad2687c0ccf9d003c3359763452
-      size: 7521
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
     - path: data/processed/train.csv
       hash: md5
-      md5: fc723032db2b2bc95693331d5deab2f4
-      size: 29493
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
     - path: data/processed/val.csv
       hash: md5
-      md5: 01bf2f7ac607539b4810fa87455f2d48
-      size: 7167
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
     - path: data/raw/corn_yield_usda_nass.csv
       hash: md5
       md5: 36f9e91a50dd95f8536e9d57c75d90db
@@ -440,11 +440,754 @@ stages:
       size: 196
     - path: src
       hash: md5
-      md5: 5761edc1b1e7882f50f38adc5ca3e2db.dir
-      size: 81050
-      nfiles: 40
+      md5: 50cf1e1b6ac61bd2900bb4af576b56f4.dir
+      size: 145096
+      nfiles: 70
     - path: tests
       hash: md5
-      md5: db5e423d6655ed9df5fd81d50f024085.dir
-      size: 73165
-      nfiles: 27
+      md5: 8ec25992a0b71c495dd376bf885685be.dir
+      size: 84693
+      nfiles: 29
+  train@unimodal_weather:
+    cmd: python -m src.train --model-config configs/models/unimodal_weather.yaml
+    deps:
+    - path: configs/models/unimodal_weather.yaml
+      hash: md5
+      md5: b0a4263320ef4fb0b214abc41b7976ea
+      size: 128
+    - path: data/processed/normalization_stats.json
+      hash: md5
+      md5: d9ad110ff9b24b1edbf66c9225ea6670
+      size: 795
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: data/processed/train.csv
+      hash: md5
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
+    - path: data/processed/val.csv
+      hash: md5
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    - path: src/train.py
+      hash: md5
+      md5: 98fd3ca5f31fbbac164cf958994dafe3
+      size: 10810
+    params:
+      configs/params.yaml:
+        train:
+          seeds:
+          - 42
+          - 123
+          - 2024
+          epochs: 300
+          patience: 30
+          batch_size: 32
+          lr_encoders: 0.01
+          lr_fusion: 0.01
+          weight_decay: 0.0001
+          primary_metric: rmse
+          variants:
+          - unimodal_weather
+          - unimodal_ndvi
+          - unimodal_county
+          - fusion_simple
+          - fusion_retenue
+    outs:
+    - path: models/unimodal_weather/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/unimodal_weather/model.pt
+      hash: md5
+      md5: 9d31c39268606cf9d4207b06535243a1
+      size: 5873
+    - path: models/unimodal_weather/model_config.yaml
+      hash: md5
+      md5: e6d9dd1626b85e8be7c93715acec881b
+      size: 134
+    - path: reports/plots/unimodal_weather_learning_curve.png
+      hash: md5
+      md5: c9dbc6f4de05dbbded2ba82eddfceb93
+      size: 27424
+    - path: reports/train_unimodal_weather_seeds.json
+      hash: md5
+      md5: 8942800a505fed9515b7c57ae1e2a65a
+      size: 20323
+  train@unimodal_ndvi:
+    cmd: python -m src.train --model-config configs/models/unimodal_ndvi.yaml
+    deps:
+    - path: configs/models/unimodal_ndvi.yaml
+      hash: md5
+      md5: 4df90aa7653d126c838b66efc19e74ab
+      size: 119
+    - path: data/processed/normalization_stats.json
+      hash: md5
+      md5: d9ad110ff9b24b1edbf66c9225ea6670
+      size: 795
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: data/processed/train.csv
+      hash: md5
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
+    - path: data/processed/val.csv
+      hash: md5
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    - path: src/train.py
+      hash: md5
+      md5: 98fd3ca5f31fbbac164cf958994dafe3
+      size: 10810
+    params:
+      configs/params.yaml:
+        train:
+          seeds:
+          - 42
+          - 123
+          - 2024
+          epochs: 300
+          patience: 30
+          batch_size: 32
+          lr_encoders: 0.01
+          lr_fusion: 0.01
+          weight_decay: 0.0001
+          primary_metric: rmse
+          variants:
+          - unimodal_weather
+          - unimodal_ndvi
+          - unimodal_county
+          - fusion_simple
+          - fusion_retenue
+    outs:
+    - path: models/unimodal_ndvi/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/unimodal_ndvi/model.pt
+      hash: md5
+      md5: 74e54f0a3312b0cb92a918db472490f4
+      size: 4605
+    - path: models/unimodal_ndvi/model_config.yaml
+      hash: md5
+      md5: bd292e7639fe1f1654dddcdd4bc99d0c
+      size: 125
+    - path: reports/plots/unimodal_ndvi_learning_curve.png
+      hash: md5
+      md5: c3a83bdd579754e637b2d79a68136896
+      size: 26480
+    - path: reports/train_unimodal_ndvi_seeds.json
+      hash: md5
+      md5: 6218d6568d64eb9072f0126d73212cb7
+      size: 59895
+  train@unimodal_county:
+    cmd: python -m src.train --model-config configs/models/unimodal_county.yaml
+    deps:
+    - path: configs/models/unimodal_county.yaml
+      hash: md5
+      md5: 9b760d14abb3a8bef8eda7b5110f22c5
+      size: 145
+    - path: data/processed/normalization_stats.json
+      hash: md5
+      md5: d9ad110ff9b24b1edbf66c9225ea6670
+      size: 795
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: data/processed/train.csv
+      hash: md5
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
+    - path: data/processed/val.csv
+      hash: md5
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    - path: src/train.py
+      hash: md5
+      md5: 98fd3ca5f31fbbac164cf958994dafe3
+      size: 10810
+    params:
+      configs/params.yaml:
+        train:
+          seeds:
+          - 42
+          - 123
+          - 2024
+          epochs: 300
+          patience: 30
+          batch_size: 32
+          lr_encoders: 0.01
+          lr_fusion: 0.01
+          weight_decay: 0.0001
+          primary_metric: rmse
+          variants:
+          - unimodal_weather
+          - unimodal_ndvi
+          - unimodal_county
+          - fusion_simple
+          - fusion_retenue
+    outs:
+    - path: models/unimodal_county/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/unimodal_county/model.pt
+      hash: md5
+      md5: e06f0b7926dcb768f19b4aff7bf65371
+      size: 5571
+    - path: models/unimodal_county/model_config.yaml
+      hash: md5
+      md5: a205a2cc371d5e14ef97d580b4072fb6
+      size: 152
+    - path: reports/plots/unimodal_county_learning_curve.png
+      hash: md5
+      md5: 185cb34ff757b0072466222043813895
+      size: 28881
+    - path: reports/train_unimodal_county_seeds.json
+      hash: md5
+      md5: 1bd2f2dc33f47baf19e97d2c64975356
+      size: 20973
+  train@fusion_simple:
+    cmd: python -m src.train --model-config configs/models/fusion_simple.yaml
+    deps:
+    - path: configs/models/fusion_simple.yaml
+      hash: md5
+      md5: e12cd977053ef690eb0958198dcebeb4
+      size: 211
+    - path: data/processed/normalization_stats.json
+      hash: md5
+      md5: d9ad110ff9b24b1edbf66c9225ea6670
+      size: 795
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: data/processed/train.csv
+      hash: md5
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
+    - path: data/processed/val.csv
+      hash: md5
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    - path: src/train.py
+      hash: md5
+      md5: 98fd3ca5f31fbbac164cf958994dafe3
+      size: 10810
+    params:
+      configs/params.yaml:
+        train:
+          seeds:
+          - 42
+          - 123
+          - 2024
+          epochs: 300
+          patience: 30
+          batch_size: 32
+          lr_encoders: 0.01
+          lr_fusion: 0.01
+          weight_decay: 0.0001
+          primary_metric: rmse
+          variants:
+          - unimodal_weather
+          - unimodal_ndvi
+          - unimodal_county
+          - fusion_simple
+          - fusion_retenue
+    outs:
+    - path: models/fusion_simple/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/fusion_simple/model.pt
+      hash: md5
+      md5: 0f01f23726a432bcd650a043c86f8864
+      size: 10976
+    - path: models/fusion_simple/model_config.yaml
+      hash: md5
+      md5: 2eebb5f6ef049c210d179185c870dbcf
+      size: 220
+    - path: reports/plots/fusion_simple_learning_curve.png
+      hash: md5
+      md5: 98b08dec491a491fcaaea18b71b655a9
+      size: 27079
+    - path: reports/train_fusion_simple_seeds.json
+      hash: md5
+      md5: b16ef4ac4e559fbbd7603bb3e922d549
+      size: 23920
+  train@fusion_retenue:
+    cmd: python -m src.train --model-config configs/models/fusion_retenue.yaml
+    deps:
+    - path: configs/models/fusion_retenue.yaml
+      hash: md5
+      md5: db6159e25b6c2da7654fc59ba6122e12
+      size: 214
+    - path: data/processed/normalization_stats.json
+      hash: md5
+      md5: d9ad110ff9b24b1edbf66c9225ea6670
+      size: 795
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: data/processed/train.csv
+      hash: md5
+      md5: e06bd0b15c0a36943e5cc444dcb865cd
+      size: 18032
+    - path: data/processed/val.csv
+      hash: md5
+      md5: abc851b5fb13fe637cd3663bad739361
+      size: 4224
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    - path: src/train.py
+      hash: md5
+      md5: 98fd3ca5f31fbbac164cf958994dafe3
+      size: 10810
+    params:
+      configs/params.yaml:
+        train:
+          seeds:
+          - 42
+          - 123
+          - 2024
+          epochs: 300
+          patience: 30
+          batch_size: 32
+          lr_encoders: 0.01
+          lr_fusion: 0.01
+          weight_decay: 0.0001
+          primary_metric: rmse
+          variants:
+          - unimodal_weather
+          - unimodal_ndvi
+          - unimodal_county
+          - fusion_simple
+          - fusion_retenue
+    outs:
+    - path: models/fusion_retenue/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/fusion_retenue/model.pt
+      hash: md5
+      md5: a623194e389984835dde14e39ebf8fac
+      size: 18946
+    - path: models/fusion_retenue/model_config.yaml
+      hash: md5
+      md5: efeba4b37dd347cd902af3e9b2f7d0e5
+      size: 223
+    - path: reports/plots/fusion_retenue_learning_curve.png
+      hash: md5
+      md5: e5141915c870c24fdaab4b099d52f546
+      size: 28204
+    - path: reports/train_fusion_retenue_seeds.json
+      hash: md5
+      md5: 375a280878742d866cf460ab6ee6e9e4
+      size: 17278
+  evaluate@unimodal_weather:
+    cmd: python -m src.evaluate --variant unimodal_weather
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: models/unimodal_weather/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/unimodal_weather/model.pt
+      hash: md5
+      md5: 9d31c39268606cf9d4207b06535243a1
+      size: 5873
+    - path: models/unimodal_weather/model_config.yaml
+      hash: md5
+      md5: e6d9dd1626b85e8be7c93715acec881b
+      size: 134
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/evaluate.py
+      hash: md5
+      md5: a59b0c560f9c50da1fdc34de1002b1df
+      size: 4916
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    outs:
+    - path: reports/metrics_unimodal_weather.json
+      hash: md5
+      md5: 16f9922a6750a35b55235dc7a1795418
+      size: 180
+    - path: reports/plots/unimodal_weather_pred_vs_actual.png
+      hash: md5
+      md5: 8d3a8cc5f5089491b5584dfc80495aac
+      size: 32402
+    - path: reports/plots/unimodal_weather_residuals.png
+      hash: md5
+      md5: f7bc111a699666f3684fb3149094e188
+      size: 14538
+  evaluate@unimodal_ndvi:
+    cmd: python -m src.evaluate --variant unimodal_ndvi
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: models/unimodal_ndvi/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/unimodal_ndvi/model.pt
+      hash: md5
+      md5: 74e54f0a3312b0cb92a918db472490f4
+      size: 4605
+    - path: models/unimodal_ndvi/model_config.yaml
+      hash: md5
+      md5: bd292e7639fe1f1654dddcdd4bc99d0c
+      size: 125
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/evaluate.py
+      hash: md5
+      md5: a59b0c560f9c50da1fdc34de1002b1df
+      size: 4916
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    outs:
+    - path: reports/metrics_unimodal_ndvi.json
+      hash: md5
+      md5: 1d8b244b3e769c05e5302941a606e780
+      size: 178
+    - path: reports/plots/unimodal_ndvi_pred_vs_actual.png
+      hash: md5
+      md5: 64f7194016f572cca8e919e17d599a34
+      size: 29715
+    - path: reports/plots/unimodal_ndvi_residuals.png
+      hash: md5
+      md5: 1a8cded1d8beb5f15a44434a0f0ac593
+      size: 13504
+  evaluate@unimodal_county:
+    cmd: python -m src.evaluate --variant unimodal_county
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: models/unimodal_county/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/unimodal_county/model.pt
+      hash: md5
+      md5: e06f0b7926dcb768f19b4aff7bf65371
+      size: 5571
+    - path: models/unimodal_county/model_config.yaml
+      hash: md5
+      md5: a205a2cc371d5e14ef97d580b4072fb6
+      size: 152
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/evaluate.py
+      hash: md5
+      md5: a59b0c560f9c50da1fdc34de1002b1df
+      size: 4916
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    outs:
+    - path: reports/metrics_unimodal_county.json
+      hash: md5
+      md5: 72bbbe0f9f14439c26911e77633006ba
+      size: 181
+    - path: reports/plots/unimodal_county_pred_vs_actual.png
+      hash: md5
+      md5: e7281890d3e73da4c22ea3b7fb3690ce
+      size: 31758
+    - path: reports/plots/unimodal_county_residuals.png
+      hash: md5
+      md5: 957f6496fdff4a546cdb5c7706dfe92a
+      size: 14461
+  evaluate@fusion_simple:
+    cmd: python -m src.evaluate --variant fusion_simple
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: models/fusion_simple/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/fusion_simple/model.pt
+      hash: md5
+      md5: 0f01f23726a432bcd650a043c86f8864
+      size: 10976
+    - path: models/fusion_simple/model_config.yaml
+      hash: md5
+      md5: 2eebb5f6ef049c210d179185c870dbcf
+      size: 220
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/evaluate.py
+      hash: md5
+      md5: a59b0c560f9c50da1fdc34de1002b1df
+      size: 4916
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    outs:
+    - path: reports/metrics_fusion_simple.json
+      hash: md5
+      md5: 7dab9732e31112f95ff73d260054eeb6
+      size: 716
+    - path: reports/plots/fusion_simple_pred_vs_actual.png
+      hash: md5
+      md5: 6a51ee7adc6866cccb841b9412a7c01e
+      size: 32641
+    - path: reports/plots/fusion_simple_residuals.png
+      hash: md5
+      md5: d8871a5bfea848fa5a5ae8f6562de734
+      size: 14486
+  evaluate@fusion_retenue:
+    cmd: python -m src.evaluate --variant fusion_retenue
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: fbd5db689780e468d9dc9b974af12d5e
+      size: 4117
+    - path: models/fusion_retenue/county_vocab.json
+      hash: md5
+      md5: 233a54d1dc09d87ef644c1b76e9959a6
+      size: 1119
+    - path: models/fusion_retenue/model.pt
+      hash: md5
+      md5: a623194e389984835dde14e39ebf8fac
+      size: 18946
+    - path: models/fusion_retenue/model_config.yaml
+      hash: md5
+      md5: efeba4b37dd347cd902af3e9b2f7d0e5
+      size: 223
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    - path: src/data
+      hash: md5
+      md5: 376708b5231da0f37a3a3549083524bb.dir
+      size: 10941
+      nfiles: 4
+    - path: src/evaluate.py
+      hash: md5
+      md5: a59b0c560f9c50da1fdc34de1002b1df
+      size: 4916
+    - path: src/models
+      hash: md5
+      md5: ea946022ba64ee3f205fe7732c7bb5a2.dir
+      size: 22816
+      nfiles: 24
+    outs:
+    - path: reports/metrics_fusion_retenue.json
+      hash: md5
+      md5: 8f29c0daecc564a8cfb218c5cb85c28d
+      size: 710
+    - path: reports/plots/fusion_retenue_pred_vs_actual.png
+      hash: md5
+      md5: 27a8ed05aaecc90f3aaa90e746e539c9
+      size: 32359
+    - path: reports/plots/fusion_retenue_residuals.png
+      hash: md5
+      md5: 270124d5b317bbc2ed7ffc1d5625dd40
+      size: 13711
+  analyze_results:
+    cmd: python -m src.analyze_results
+    deps:
+    - path: reports/metrics_fusion_retenue.json
+      hash: md5
+      md5: 8f29c0daecc564a8cfb218c5cb85c28d
+      size: 710
+    - path: reports/metrics_fusion_simple.json
+      hash: md5
+      md5: 7dab9732e31112f95ff73d260054eeb6
+      size: 716
+    - path: reports/metrics_unimodal_county.json
+      hash: md5
+      md5: 72bbbe0f9f14439c26911e77633006ba
+      size: 181
+    - path: reports/metrics_unimodal_ndvi.json
+      hash: md5
+      md5: 1d8b244b3e769c05e5302941a606e780
+      size: 178
+    - path: reports/metrics_unimodal_weather.json
+      hash: md5
+      md5: 16f9922a6750a35b55235dc7a1795418
+      size: 180
+    - path: reports/train_fusion_retenue_seeds.json
+      hash: md5
+      md5: 375a280878742d866cf460ab6ee6e9e4
+      size: 17278
+    - path: reports/train_fusion_simple_seeds.json
+      hash: md5
+      md5: b16ef4ac4e559fbbd7603bb3e922d549
+      size: 23920
+    - path: reports/train_unimodal_county_seeds.json
+      hash: md5
+      md5: 1bd2f2dc33f47baf19e97d2c64975356
+      size: 20973
+    - path: reports/train_unimodal_ndvi_seeds.json
+      hash: md5
+      md5: 6218d6568d64eb9072f0126d73212cb7
+      size: 59895
+    - path: reports/train_unimodal_weather_seeds.json
+      hash: md5
+      md5: 8942800a505fed9515b7c57ae1e2a65a
+      size: 20323
+    - path: src/analyze_results.py
+      hash: md5
+      md5: 7418afa3ec916322dac4946c9156b331
+      size: 5662
+    - path: src/common
+      hash: md5
+      md5: e6b3483e8de8c026c1d399c24f54d40c.dir
+      size: 8611
+      nfiles: 10
+    params:
+      configs/params.yaml:
+        train.variants:
+        - unimodal_weather
+        - unimodal_ndvi
+        - unimodal_county
+        - fusion_simple
+        - fusion_retenue
+    outs:
+    - path: reports/plots/comparison_rmse.png
+      hash: md5
+      md5: 1cc272a8d01facc900ee8197d0204a82
+      size: 29036
+    - path: reports/results_analysis.json
+      hash: md5
+      md5: 111c9d882466fda528592ec3ecd68cf8
+      size: 3715
+    - path: reports/results_table.csv
+      hash: md5
+      md5: b37b978f0d14b7afe32a4357d9a7b418
+      size: 415

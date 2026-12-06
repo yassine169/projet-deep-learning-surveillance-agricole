@@ -4,7 +4,7 @@
   "n_out": 267,
   "rejection_rate": 0.0,
   "n_keys_yield": 267,
-  "n_keys_ndvi": 297,
+  "n_keys_ndvi": 300,
   "n_keys_common": 267,
   "keys_lost_from_yield": [],
   "keys_lost_from_ndvi": [
@@ -37,7 +37,10 @@
     "('19165', 2021)",
     "('19181', 2019)",
     "('19181', 2021)",
-    "('19183', 2021)"
+    "('19183', 2021)",
+    "('19998', 2019)",
+    "('19998', 2020)",
+    "('19998', 2021)"
   ],
   "years_missing_weather": []
 }

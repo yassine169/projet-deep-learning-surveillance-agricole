@@ -1,0 +1,97 @@
+{
+  "per_variant": {
+    "unimodal_weather": {
+      "overfitting": {
+        "overfitting_suspected": false,
+        "train_loss_trend_last_epochs": 9.29659,
+        "val_rmse_trend_last_epochs": 0.32475,
+        "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
+      },
+      "ablation_modality_masked": {}
+    },
+    "unimodal_ndvi": {
+      "overfitting": {
+        "overfitting_suspected": false,
+        "train_loss_trend_last_epochs": -25.57341,
+        "val_rmse_trend_last_epochs": -0.20149,
+        "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
+      },
+      "ablation_modality_masked": {}
+    },
+    "unimodal_county": {
+      "overfitting": {
+        "overfitting_suspected": true,
+        "train_loss_trend_last_epochs": -30.47297,
+        "val_rmse_trend_last_epochs": 0.14992,
+        "reason": "perte train continue de baisser pendant que le RMSE val remonte"
+      },
+      "ablation_modality_masked": {}
+    },
+    "fusion_simple": {
+      "overfitting": {
+        "overfitting_suspected": false,
+        "train_loss_trend_last_epochs": -16.25484,
+        "val_rmse_trend_last_epochs": -0.29737,
+        "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
+      },
+      "ablation_modality_masked": {
+        "county": {
+          "rmse_with_modality_masked": 19.5455322265625,
+          "r2_with_modality_masked": 0.08452725410461426,
+          "rmse_degradation": 2.59075927734375
+        },
+        "weather": {
+          "rmse_with_modality_masked": 146.3592987060547,
+          "r2_with_modality_masked": -50.33233642578125,
+          "rmse_degradation": 129.40452575683594
+        },
+        "ndvi": {
+          "rmse_with_modality_masked": 41.79914093017578,
+          "r2_with_modality_masked": -3.186828136444092,
+          "rmse_degradation": 24.84436798095703
+        }
+      }
+    },
+    "fusion_retenue": {
+      "overfitting": {
+        "overfitting_suspected": false,
+        "train_loss_trend_last_epochs": 14.61521,
+        "val_rmse_trend_last_epochs": 1.26737,
+        "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
+      },
+      "ablation_modality_masked": {
+        "county": {
+          "rmse_with_modality_masked": 16.600990295410156,
+          "r2_with_modality_masked": 0.33958274126052856,
+          "rmse_degradation": 0.0
+        },
+        "weather": {
+          "rmse_with_modality_masked": 21.62132453918457,
+          "r2_with_modality_masked": -0.12025010585784912,
+          "rmse_degradation": 5.020334243774414
+        },
+        "ndvi": {
+          "rmse_with_modality_masked": 17.198862075805664,
+          "r2_with_modality_masked": 0.2911573648452759,
+          "rmse_degradation": 0.5978717803955078
+        }
+      }
+    }
+  },
+  "gain_fusion_vs_meilleur_unimodal": {
+    "comparaison": "fusion_retenue (RMSE=16.48) vs meilleur unimodal (unimodal_weather) (RMSE=14.37)",
+    "delta_rmse": 2.11,
+    "combined_std": 0.195,
+    "delta_depasse_les_ecarts_types": true,
+    "interpretation": "fusion_retenue fait moins bien que meilleur unimodal (unimodal_weather) (difference plus grande que les ecarts-types combines)"
+  },
+  "fusion_retenue_vs_fusion_simple": {
+    "comparaison": "fusion_retenue (RMSE=16.48) vs fusion_simple (RMSE=15.943)",
+    "delta_rmse": 0.537,
+    "combined_std": 1.504,
+    "delta_depasse_les_ecarts_types": false,
+    "interpretation": "fusion_retenue fait moins bien que fusion_simple (difference du meme ordre que la variabilite entre graines)",
+    "surcout_parametres": 1632,
+    "surcout_temps_pct": 2.5
+  }
+}

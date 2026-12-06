@@ -112,3 +112,19 @@ mlflow:
 logging:
   level: "INFO"
   format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+
+train:
+  seeds: [42, 123, 2024]
+  epochs: 300
+  patience: 30
+  batch_size: 32
+  lr_encoders: 0.01
+  lr_fusion: 0.01
+  weight_decay: 0.0001
+  primary_metric: "rmse"
+  variants:
+    - unimodal_weather
+    - unimodal_ndvi
+    - unimodal_county
+    - fusion_simple
+    - fusion_retenue

@@ -1,0 +1,6 @@
+name: unimodal_ndvi
+modalities: [ndvi]
+encoders:
+  ndvi: {hidden_dim: 16}
+fusion: {name: concat}
+modality_dropout: 0.0

@@ -1,0 +1,9 @@
+name: fusion_retenue
+modalities: [county, weather, ndvi]
+encoders:
+  county: {emb_dim: 8}
+  weather: {hidden_dim: 16}
+  ndvi: {hidden_dim: 16}
+fusion: {name: film_gmu}
+modality_dropout: 0.3
+county_unk_dropout: 0.3

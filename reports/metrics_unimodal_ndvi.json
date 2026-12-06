@@ -1,0 +1,8 @@
+{
+  "variant": "unimodal_ndvi",
+  "n_test": 41,
+  "n_params": 417,
+  "test_rmse": 24.210460662841797,
+  "test_r2": -0.40461230278015137,
+  "ablation_modality_masked": {}
+}

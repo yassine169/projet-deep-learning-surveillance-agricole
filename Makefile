@@ -30,4 +30,10 @@ mlflow-demo:
 	$(VENV_PY) scripts/mlflow_demo.py
 
 report:
-	$(VENV_PY) scripts/build_report_pdf.py
+	$(VENV_PY) scripts/build_report_pdf.py --source rapport.md --label "Tache 3"
+
+report-tache4:
+	$(VENV_PY) scripts/build_report_pdf.py --source rapport_tache4.md --label "Tache 4"
+
+mlflow-ui:
+	$(VENV_PY) -m mlflow ui --backend-store-uri sqlite:///mlflow.db

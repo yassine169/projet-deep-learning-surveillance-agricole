@@ -1,0 +1,8 @@
+{
+  "variant": "unimodal_county",
+  "n_test": 41,
+  "n_params": 721,
+  "test_rmse": 20.477415084838867,
+  "test_r2": -0.004848599433898926,
+  "ablation_modality_masked": {}
+}

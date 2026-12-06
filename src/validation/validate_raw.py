@@ -8,7 +8,7 @@ from pandera.errors import SchemaErrors
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.common.config import load_params
+from src.common.config import load_params, resolve_ndvi_path
 from src.common.logging_utils import get_logger
 from src.common.stats_report import write_stage_report
 from src.validation.schemas import build_ndvi_schema, build_weather_schema, build_yield_raw_schema
@@ -37,9 +37,7 @@ def run(config_path: str = "configs/params.yaml") -> None:
     df_yield = pd.read_csv(params["paths"]["yield_csv"])
     df_weather = pd.read_csv(params["paths"]["weather_csv"])
 
-    ndvi_path = Path(params["paths"]["ndvi_csv"])
-    if params["ndvi"]["source"] == "real" and Path(params["paths"]["ndvi_real_csv"]).exists():
-        ndvi_path = Path(params["paths"]["ndvi_real_csv"])
+    ndvi_path = resolve_ndvi_path(params)
     df_ndvi = pd.read_csv(ndvi_path)
 
     all_failures: list[str] = []

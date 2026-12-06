@@ -7,7 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.common.config import load_params
+from src.common.config import load_params, resolve_ndvi_path
 from src.common.logging_utils import get_logger
 from src.common.stats_report import write_stage_report
 
@@ -66,9 +66,7 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
 
     df_yield = pd.read_csv(Path(params["paths"]["interim_dir"]) / "yield_clean.csv", dtype={"fips": str})
 
-    ndvi_path = Path(params["paths"]["ndvi_csv"])
-    if params["ndvi"]["source"] == "real" and Path(params["paths"]["ndvi_real_csv"]).exists():
-        ndvi_path = Path(params["paths"]["ndvi_real_csv"])
+    ndvi_path = resolve_ndvi_path(params)
 
     df_weather = pd.read_csv(params["paths"]["weather_csv"])
     df_ndvi = pd.read_csv(ndvi_path, dtype={"fips": str})
