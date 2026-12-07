@@ -440,8 +440,8 @@ stages:
       size: 196
     - path: src
       hash: md5
-      md5: 50cf1e1b6ac61bd2900bb4af576b56f4.dir
-      size: 145096
+      md5: 3a82dd716a9c383a1cb8dceefac048a9.dir
+      size: 145947
       nfiles: 70
     - path: tests
       hash: md5
@@ -478,8 +478,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/models
       hash: md5
@@ -529,8 +529,8 @@ stages:
       size: 27424
     - path: reports/train_unimodal_weather_seeds.json
       hash: md5
-      md5: 8942800a505fed9515b7c57ae1e2a65a
-      size: 20323
+      md5: 0da29634ab19293dadfe0c119679df38
+      size: 20324
   train@unimodal_ndvi:
     cmd: python -m src.train --model-config configs/models/unimodal_ndvi.yaml
     deps:
@@ -561,8 +561,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/models
       hash: md5
@@ -600,7 +600,7 @@ stages:
       size: 1119
     - path: models/unimodal_ndvi/model.pt
       hash: md5
-      md5: 74e54f0a3312b0cb92a918db472490f4
+      md5: 04693374d61209eef61a372f3bc6d189
       size: 4605
     - path: models/unimodal_ndvi/model_config.yaml
       hash: md5
@@ -612,8 +612,8 @@ stages:
       size: 26480
     - path: reports/train_unimodal_ndvi_seeds.json
       hash: md5
-      md5: 6218d6568d64eb9072f0126d73212cb7
-      size: 59895
+      md5: 33ce82a05c5415b94840d53bae26d424
+      size: 59844
   train@unimodal_county:
     cmd: python -m src.train --model-config configs/models/unimodal_county.yaml
     deps:
@@ -644,8 +644,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/models
       hash: md5
@@ -695,7 +695,7 @@ stages:
       size: 28881
     - path: reports/train_unimodal_county_seeds.json
       hash: md5
-      md5: 1bd2f2dc33f47baf19e97d2c64975356
+      md5: 30f207a32c97ba8bdc923e282620cd82
       size: 20973
   train@fusion_simple:
     cmd: python -m src.train --model-config configs/models/fusion_simple.yaml
@@ -727,8 +727,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/models
       hash: md5
@@ -766,7 +766,7 @@ stages:
       size: 1119
     - path: models/fusion_simple/model.pt
       hash: md5
-      md5: 0f01f23726a432bcd650a043c86f8864
+      md5: f0f609adbd87c5721eea9c9f580da6eb
       size: 10976
     - path: models/fusion_simple/model_config.yaml
       hash: md5
@@ -778,8 +778,8 @@ stages:
       size: 27079
     - path: reports/train_fusion_simple_seeds.json
       hash: md5
-      md5: b16ef4ac4e559fbbd7603bb3e922d549
-      size: 23920
+      md5: eb98eebd094edf4d17b7efe541db496f
+      size: 23879
   train@fusion_retenue:
     cmd: python -m src.train --model-config configs/models/fusion_retenue.yaml
     deps:
@@ -810,8 +810,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/models
       hash: md5
@@ -849,7 +849,7 @@ stages:
       size: 1119
     - path: models/fusion_retenue/model.pt
       hash: md5
-      md5: a623194e389984835dde14e39ebf8fac
+      md5: 87c8e35377772cf91a223585a735d4d8
       size: 18946
     - path: models/fusion_retenue/model_config.yaml
       hash: md5
@@ -861,8 +861,8 @@ stages:
       size: 28204
     - path: reports/train_fusion_retenue_seeds.json
       hash: md5
-      md5: 375a280878742d866cf460ab6ee6e9e4
-      size: 17278
+      md5: 9d970899e0fa90fe17320d6000b0a33a
+      size: 17231
   evaluate@unimodal_weather:
     cmd: python -m src.evaluate --variant unimodal_weather
     deps:
@@ -889,8 +889,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/evaluate.py
       hash: md5
@@ -927,7 +927,7 @@ stages:
       size: 1119
     - path: models/unimodal_ndvi/model.pt
       hash: md5
-      md5: 74e54f0a3312b0cb92a918db472490f4
+      md5: 04693374d61209eef61a372f3bc6d189
       size: 4605
     - path: models/unimodal_ndvi/model_config.yaml
       hash: md5
@@ -940,8 +940,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/evaluate.py
       hash: md5
@@ -955,16 +955,16 @@ stages:
     outs:
     - path: reports/metrics_unimodal_ndvi.json
       hash: md5
-      md5: 1d8b244b3e769c05e5302941a606e780
+      md5: b24e0f9bf53785331e93c6b024c4b466
       size: 178
     - path: reports/plots/unimodal_ndvi_pred_vs_actual.png
       hash: md5
-      md5: 64f7194016f572cca8e919e17d599a34
-      size: 29715
+      md5: 1b1b5a38064a209caf31d33ffba501ae
+      size: 29697
     - path: reports/plots/unimodal_ndvi_residuals.png
       hash: md5
-      md5: 1a8cded1d8beb5f15a44434a0f0ac593
-      size: 13504
+      md5: 333614f33bdb7ff64cf0481f41e6d838
+      size: 13501
   evaluate@unimodal_county:
     cmd: python -m src.evaluate --variant unimodal_county
     deps:
@@ -991,8 +991,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/evaluate.py
       hash: md5
@@ -1029,7 +1029,7 @@ stages:
       size: 1119
     - path: models/fusion_simple/model.pt
       hash: md5
-      md5: 0f01f23726a432bcd650a043c86f8864
+      md5: f0f609adbd87c5721eea9c9f580da6eb
       size: 10976
     - path: models/fusion_simple/model_config.yaml
       hash: md5
@@ -1042,8 +1042,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/evaluate.py
       hash: md5
@@ -1057,8 +1057,8 @@ stages:
     outs:
     - path: reports/metrics_fusion_simple.json
       hash: md5
-      md5: 7dab9732e31112f95ff73d260054eeb6
-      size: 716
+      md5: cc73641231f718ac6d09610fbf5e37e1
+      size: 718
     - path: reports/plots/fusion_simple_pred_vs_actual.png
       hash: md5
       md5: 6a51ee7adc6866cccb841b9412a7c01e
@@ -1080,7 +1080,7 @@ stages:
       size: 1119
     - path: models/fusion_retenue/model.pt
       hash: md5
-      md5: a623194e389984835dde14e39ebf8fac
+      md5: 87c8e35377772cf91a223585a735d4d8
       size: 18946
     - path: models/fusion_retenue/model_config.yaml
       hash: md5
@@ -1093,8 +1093,8 @@ stages:
       nfiles: 10
     - path: src/data
       hash: md5
-      md5: 376708b5231da0f37a3a3549083524bb.dir
-      size: 10941
+      md5: e279280170194196bf78dcb775be2e71.dir
+      size: 11792
       nfiles: 4
     - path: src/evaluate.py
       hash: md5
@@ -1108,8 +1108,8 @@ stages:
     outs:
     - path: reports/metrics_fusion_retenue.json
       hash: md5
-      md5: 8f29c0daecc564a8cfb218c5cb85c28d
-      size: 710
+      md5: 79830cb0510b2f361c338f7cbcfd0b88
+      size: 709
     - path: reports/plots/fusion_retenue_pred_vs_actual.png
       hash: md5
       md5: 27a8ed05aaecc90f3aaa90e746e539c9
@@ -1123,19 +1123,19 @@ stages:
     deps:
     - path: reports/metrics_fusion_retenue.json
       hash: md5
-      md5: 8f29c0daecc564a8cfb218c5cb85c28d
-      size: 710
+      md5: 79830cb0510b2f361c338f7cbcfd0b88
+      size: 709
     - path: reports/metrics_fusion_simple.json
       hash: md5
-      md5: 7dab9732e31112f95ff73d260054eeb6
-      size: 716
+      md5: cc73641231f718ac6d09610fbf5e37e1
+      size: 718
     - path: reports/metrics_unimodal_county.json
       hash: md5
       md5: 72bbbe0f9f14439c26911e77633006ba
       size: 181
     - path: reports/metrics_unimodal_ndvi.json
       hash: md5
-      md5: 1d8b244b3e769c05e5302941a606e780
+      md5: b24e0f9bf53785331e93c6b024c4b466
       size: 178
     - path: reports/metrics_unimodal_weather.json
       hash: md5
@@ -1143,24 +1143,24 @@ stages:
       size: 180
     - path: reports/train_fusion_retenue_seeds.json
       hash: md5
-      md5: 375a280878742d866cf460ab6ee6e9e4
-      size: 17278
+      md5: 9d970899e0fa90fe17320d6000b0a33a
+      size: 17231
     - path: reports/train_fusion_simple_seeds.json
       hash: md5
-      md5: b16ef4ac4e559fbbd7603bb3e922d549
-      size: 23920
+      md5: eb98eebd094edf4d17b7efe541db496f
+      size: 23879
     - path: reports/train_unimodal_county_seeds.json
       hash: md5
-      md5: 1bd2f2dc33f47baf19e97d2c64975356
+      md5: 30f207a32c97ba8bdc923e282620cd82
       size: 20973
     - path: reports/train_unimodal_ndvi_seeds.json
       hash: md5
-      md5: 6218d6568d64eb9072f0126d73212cb7
-      size: 59895
+      md5: 33ce82a05c5415b94840d53bae26d424
+      size: 59844
     - path: reports/train_unimodal_weather_seeds.json
       hash: md5
-      md5: 8942800a505fed9515b7c57ae1e2a65a
-      size: 20323
+      md5: 0da29634ab19293dadfe0c119679df38
+      size: 20324
     - path: src/analyze_results.py
       hash: md5
       md5: 7418afa3ec916322dac4946c9156b331
@@ -1185,9 +1185,9 @@ stages:
       size: 29036
     - path: reports/results_analysis.json
       hash: md5
-      md5: 111c9d882466fda528592ec3ecd68cf8
-      size: 3715
+      md5: 89a3a71b856259b4ab3f5e76dd00f7db
+      size: 3718
     - path: reports/results_table.csv
       hash: md5
-      md5: b37b978f0d14b7afe32a4357d9a7b418
-      size: 415
+      md5: 4859f0865f226b670edcd594be34e52d
+      size: 414

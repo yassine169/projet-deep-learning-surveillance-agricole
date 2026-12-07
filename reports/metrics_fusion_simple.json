@@ -3,12 +3,12 @@
   "n_test": 41,
   "n_params": 1681,
   "test_rmse": 16.95477294921875,
-  "test_r2": 0.31113457679748535,
+  "test_r2": 0.3111345171928406,
   "ablation_modality_masked": {
     "county": {
-      "rmse_with_modality_masked": 19.5455322265625,
-      "r2_with_modality_masked": 0.08452725410461426,
-      "rmse_degradation": 2.59075927734375
+      "rmse_with_modality_masked": 19.545530319213867,
+      "r2_with_modality_masked": 0.08452743291854858,
+      "rmse_degradation": 2.590757369995117
     },
     "weather": {
       "rmse_with_modality_masked": 146.3592987060547,

@@ -11,14 +11,14 @@
       "rmse_degradation": 0.0
     },
     "weather": {
-      "rmse_with_modality_masked": 21.62132453918457,
-      "r2_with_modality_masked": -0.12025010585784912,
-      "rmse_degradation": 5.020334243774414
+      "rmse_with_modality_masked": 21.621328353881836,
+      "r2_with_modality_masked": -0.12025046348571777,
+      "rmse_degradation": 5.02033805847168
     },
     "ndvi": {
-      "rmse_with_modality_masked": 17.198862075805664,
-      "r2_with_modality_masked": 0.2911573648452759,
-      "rmse_degradation": 0.5978717803955078
+      "rmse_with_modality_masked": 17.19886589050293,
+      "r2_with_modality_masked": 0.2911570072174072,
+      "rmse_degradation": 0.5978755950927734
     }
   }
 }

@@ -36,10 +36,15 @@ def load_county_vocab(path: str | Path) -> dict[str, int]:
 
 
 def _normalize(df: pd.DataFrame, columns: list[str], norm_stats: dict) -> pd.DataFrame:
+    """Normalisation train-only (Tache 3). Un epsilon protege d'une division par zero quand
+    une colonne n'a aucune variance sur le train (ex. mode `sample: true` avec une seule
+    annee : la meteo, identique pour tout le monde cette annee-la, a un ecart-type de 0) --
+    sans ca, le resultat degenere en NaN qui se propage dans tout le modele (bug reel trouve
+    en CI, voir docs/rapport/rapport_tache4.md)."""
     df = df.copy()
     for col in columns:
         stats = norm_stats[col]
-        df[col] = (df[col] - stats["mean"]) / stats["std"]
+        df[col] = (df[col] - stats["mean"]) / (stats["std"] + 1e-8)
     return df
 
 

@@ -12,8 +12,8 @@
     "unimodal_ndvi": {
       "overfitting": {
         "overfitting_suspected": false,
-        "train_loss_trend_last_epochs": -25.57341,
-        "val_rmse_trend_last_epochs": -0.20149,
+        "train_loss_trend_last_epochs": -25.5735,
+        "val_rmse_trend_last_epochs": -0.20148,
         "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
       },
       "ablation_modality_masked": {}
@@ -30,15 +30,15 @@
     "fusion_simple": {
       "overfitting": {
         "overfitting_suspected": false,
-        "train_loss_trend_last_epochs": -16.25484,
+        "train_loss_trend_last_epochs": -16.25491,
         "val_rmse_trend_last_epochs": -0.29737,
         "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
       },
       "ablation_modality_masked": {
         "county": {
-          "rmse_with_modality_masked": 19.5455322265625,
-          "r2_with_modality_masked": 0.08452725410461426,
-          "rmse_degradation": 2.59075927734375
+          "rmse_with_modality_masked": 19.545530319213867,
+          "r2_with_modality_masked": 0.08452743291854858,
+          "rmse_degradation": 2.590757369995117
         },
         "weather": {
           "rmse_with_modality_masked": 146.3592987060547,
@@ -55,7 +55,7 @@
     "fusion_retenue": {
       "overfitting": {
         "overfitting_suspected": false,
-        "train_loss_trend_last_epochs": 14.61521,
+        "train_loss_trend_last_epochs": 14.61526,
         "val_rmse_trend_last_epochs": 1.26737,
         "reason": "pas de divergence train/val detectee sur la fin de l'entrainement"
       },
@@ -66,14 +66,14 @@
           "rmse_degradation": 0.0
         },
         "weather": {
-          "rmse_with_modality_masked": 21.62132453918457,
-          "r2_with_modality_masked": -0.12025010585784912,
-          "rmse_degradation": 5.020334243774414
+          "rmse_with_modality_masked": 21.621328353881836,
+          "r2_with_modality_masked": -0.12025046348571777,
+          "rmse_degradation": 5.02033805847168
         },
         "ndvi": {
-          "rmse_with_modality_masked": 17.198862075805664,
-          "r2_with_modality_masked": 0.2911573648452759,
-          "rmse_degradation": 0.5978717803955078
+          "rmse_with_modality_masked": 17.19886589050293,
+          "r2_with_modality_masked": 0.2911570072174072,
+          "rmse_degradation": 0.5978755950927734
         }
       }
     }
@@ -92,6 +92,6 @@
     "delta_depasse_les_ecarts_types": false,
     "interpretation": "fusion_retenue fait moins bien que fusion_simple (difference du meme ordre que la variabilite entre graines)",
     "surcout_parametres": 1632,
-    "surcout_temps_pct": 2.5
+    "surcout_temps_pct": 161.8
   }
 }
