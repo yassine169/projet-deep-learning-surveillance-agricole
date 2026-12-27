@@ -8,6 +8,7 @@ elle n'a plus qu'a faire une passe avant (forward) sur un modele deja charge.
 
 from __future__ import annotations
 
+import logging
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -37,19 +38,30 @@ MISSING_MODALITY_COUNT = Counter("api_missing_modality_total", "Nombre de modali
 
 MODEL_CARD_URL = "/static/MODEL_CARD.md"
 
+logger = logging.getLogger(__name__)
+
 # Petit "sac" partage entre les requetes : contient le modele charge et ses metriques de
 # reference, remplis une fois au demarrage par `lifespan` ci-dessous.
-state: dict[str, object] = {"served": None, "reference_metrics": None}
+state: dict[str, object] = {"served": None, "reference_metrics": None, "startup_error": None}
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Code execute UNE FOIS au demarrage du serveur (avant la premiere requete) et une fois a
     l'arret -- c'est ici qu'on charge le modele en memoire, pour ne pas le recharger a chaque
-    appel de /predict (ce qui serait beaucoup trop lent)."""
-    served = load_production_model()
-    state["served"] = served
-    state["reference_metrics"] = compute_reference_metrics(served)
+    appel de /predict (ce qui serait beaucoup trop lent).
+
+    Le registre MLflow peut ne contenir aucun modele "production" (ex. registre vide en CI) :
+    dans ce cas, le serveur demarre quand meme en mode degrade plutot que de planter tout le
+    processus -- /health signale l'erreur, /predict et /explain repondent 503 (voir _served()).
+    """
+    try:
+        served = load_production_model()
+        state["served"] = served
+        state["reference_metrics"] = compute_reference_metrics(served)
+    except Exception as exc:
+        logger.error("Impossible de charger le modele de production au demarrage : %s", exc)
+        state["startup_error"] = str(exc)
     yield  # l'API tourne normalement ici, entre le demarrage et l'arret
     state.clear()
 
@@ -69,9 +81,13 @@ def _served() -> ServedModel:
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     """Point d'acces simple pour verifier que le service tourne et que le modele est charge
-    (utilise par Docker/CI pour savoir si le conteneur est pret, et par le monitoring)."""
+    (utilise par Docker/CI pour savoir si le conteneur est pret, et par le monitoring). Repond
+    toujours (meme si le modele n'a pas pu etre charge au demarrage), pour que le conteneur
+    reste diagnosticable plutot que de simplement ne jamais repondre."""
     served = state.get("served")
     if served is None:
+        if state.get("startup_error"):
+            return HealthResponse(status="error", model_loaded=False)
         return HealthResponse(status="loading", model_loaded=False)
     return HealthResponse(
         status="ok", model_loaded=True, model_name=served.model_name, model_version=served.model_version
