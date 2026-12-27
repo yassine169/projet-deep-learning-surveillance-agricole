@@ -1,5 +1,6 @@
 venv/
 .venv/
+.venv-mlflow-ui/
 env/
 __pycache__/
 *.pyc
@@ -17,3 +18,12 @@ reports/figures/
 .cache_api/
 
 dvc_remote_local/
+
+notes_perso/
+
+data/processed_temporal_shift/
+
+.monitoring_tmp/
+.mlflow_artifact_cache/
+
+docker/mlflow/mlflow_docker.db

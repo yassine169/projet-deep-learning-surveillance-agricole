@@ -1,0 +1,13 @@
+name: unimodal_ndvi_optimized
+modalities:
+- ndvi
+encoders:
+  ndvi:
+    hidden_dim: 32
+fusion:
+  name: concat
+modality_dropout: 0.0
+lr_encoders: 0.003921475711516499
+lr_fusion: 0.04930442506795281
+weight_decay: 1.6276439797436014e-06
+batch_size: 16

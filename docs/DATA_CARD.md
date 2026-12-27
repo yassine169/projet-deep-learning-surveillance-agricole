@@ -124,7 +124,31 @@ rôle IAM "Éditeur de ressources Earth Engine (bêta)" accordé au compte de se
 `yield.source`/`ndvi.source` basculés sur `real` dans `configs/params.yaml`, `make pipeline`
 reconstruit tout depuis les sources.
 
-## 7. À vérifier par l'utilisateur avant toute diffusion publique
+## 7. Données personnelles (Tâche 6, Partie E)
+
+**Constat** : aucune des trois modalités utilisées (rendement agricole agrégé par comté,
+météo agrégée par État, NDVI par pixel/comté) ne constitue une **donnée personnelle**, ni au
+sens de la loi tunisienne n°2004-63 (relative à la protection des données à caractère
+personnel) ni au sens du RGPD (art. 4(1)) : aucune de ces valeurs ne se rapporte, directement
+ou indirectement, à une personne physique identifiée ou identifiable. Les comtés sont des
+unités administratives géographiques, pas des individus ; le rendement est un indicateur
+agricole agrégé par l'USDA, pas une donnée attribuable à un exploitant nommé.
+
+| Critère | Loi tunisienne n°2004-63 | RGPD (UE) | Application à ce projet |
+|---|---|---|---|
+| Définition de la donnée personnelle | Toute information, quelle que soit sa nature, se rapportant à une personne physique identifiée ou identifiable (art. 4) | Identique dans l'esprit (art. 4(1)) : identification directe ou indirecte | Aucune donnée du projet ne remplit ce critère |
+| Base légale de traitement exigée | Consentement ou autorisation de l'Instance Nationale de Protection des Données Personnelles (INPDP) pour tout traitement de données personnelles | Un des 6 fondements de l'art. 6 (consentement, intérêt légitime, etc.) | Non applicable — pas de traitement de données personnelles |
+| Durée de conservation | Limitée à la finalité du traitement (art. 4) | Principe de limitation de la conservation (art. 5(1)(e)) | Sans objet ici ; les données brutes (USDA/NASA/GEE) sont des statistiques publiques, conservées sans limite de durée (comme toute donnée de recherche non personnelle) |
+| Minimisation | Collecte limitée à la finalité (art. 4) | Principe de minimisation (art. 5(1)(c)) | Respecté par construction : seules les 3 modalités nécessaires à la régression sont collectées, aucune donnée nominative d'exploitant n'est demandée ni stockée |
+
+**Conséquence pratique** : ni l'INPDP (Tunisie) ni une analyse d'impact RGPD (DPIA) ne
+s'appliquent à ce projet dans sa forme actuelle. Ce constat devrait être **reconfirmé** si le
+projet évoluait vers une collecte de données nominatives (ex. identité d'un exploitant
+agricole, coordonnées bancaires pour un usage d'assurance réel) — scénario hors du périmètre
+étudiant actuel, mais mentionné ici par anticipation (voir "Risques liés au déploiement",
+`docs/MODEL_CARD.md`).
+
+## 8. À vérifier par l'utilisateur avant toute diffusion publique
 
 - Conditions d'utilisation exactes de Google Earth Engine pour un usage au-delà du cadre
   pédagogique (quotas, limites de calcul).

@@ -1,0 +1,200 @@
+{
+  "bootstrap_ci_95pct": {
+    "unimodal_weather": {
+      "rmse": {
+        "point_estimate": 14.2318,
+        "ci_lower": 11.7555,
+        "ci_upper": 16.4141,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      },
+      "r2": {
+        "point_estimate": 0.5146,
+        "ci_lower": 0.2868,
+        "ci_upper": 0.6207,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      }
+    },
+    "unimodal_ndvi": {
+      "rmse": {
+        "point_estimate": 24.2105,
+        "ci_lower": 19.3116,
+        "ci_upper": 28.8991,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      },
+      "r2": {
+        "point_estimate": -0.4046,
+        "ci_lower": -1.0581,
+        "ci_upper": 0.0014,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      }
+    },
+    "unimodal_county": {
+      "rmse": {
+        "point_estimate": 20.4839,
+        "ci_lower": 16.8983,
+        "ci_upper": 23.6693,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      },
+      "r2": {
+        "point_estimate": -0.0055,
+        "ci_lower": -0.1977,
+        "ci_upper": -0.0,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      }
+    },
+    "fusion_simple": {
+      "rmse": {
+        "point_estimate": 15.9782,
+        "ci_lower": 13.4594,
+        "ci_upper": 18.4152,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      },
+      "r2": {
+        "point_estimate": 0.3882,
+        "ci_lower": 0.0951,
+        "ci_upper": 0.5341,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      }
+    },
+    "fusion_retenue": {
+      "rmse": {
+        "point_estimate": 16.6751,
+        "ci_lower": 14.098,
+        "ci_upper": 19.0462,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      },
+      "r2": {
+        "point_estimate": 0.3337,
+        "ci_lower": 0.0866,
+        "ci_upper": 0.4383,
+        "confidence_level": 0.95,
+        "n_bootstrap": 10000,
+        "n_test": 41
+      }
+    }
+  },
+  "wilcoxon_tests": {
+    "fusion_retenue_vs_best_unimodal": {
+      "comparaison": "fusion_retenue vs unimodal_weather",
+      "n_graines": 5,
+      "scores_a_mean": 16.3581,
+      "scores_b_mean": 14.3619,
+      "mean_diff": 1.9963,
+      "statistic": 0.0,
+      "p_value": 0.0625,
+      "significatif_5pct": false,
+      "limite_statistique": "n=5 graines : test de Wilcoxon a tres faible puissance avec si peu d'observations appariees (le p le plus petit possible avec n=5 est deja > 0.05 pour un test bilateral standard) -- a interpreter comme un indice, pas une preuve, et toujours lu conjointement avec l'IC bootstrap et l'ecart par rapport aux ecarts-types combines."
+    },
+    "fusion_retenue_vs_fusion_simple": {
+      "comparaison": "fusion_retenue vs fusion_simple",
+      "n_graines": 5,
+      "scores_a_mean": 16.3581,
+      "scores_b_mean": 16.0422,
+      "mean_diff": 0.316,
+      "statistic": 6.0,
+      "p_value": 0.8125,
+      "significatif_5pct": false,
+      "limite_statistique": "n=5 graines : test de Wilcoxon a tres faible puissance avec si peu d'observations appariees (le p le plus petit possible avec n=5 est deja > 0.05 pour un test bilateral standard) -- a interpreter comme un indice, pas une preuve, et toujours lu conjointement avec l'IC bootstrap et l'ecart par rapport aux ecarts-types combines."
+    }
+  },
+  "error_analysis_fusion_retenue": {
+    "variant": "fusion_retenue",
+    "worst_predictions": [
+      {
+        "fips": "19095",
+        "county_name": "IOWA",
+        "year": 2020,
+        "y_true": 151.10000610351562,
+        "y_pred": 184.22000122070312,
+        "residual": 33.119998931884766,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19073",
+        "county_name": "GREENE",
+        "year": 2021,
+        "y_true": 220.5,
+        "y_pred": 191.07000732421875,
+        "residual": -29.43000030517578,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19073",
+        "county_name": "GREENE",
+        "year": 2020,
+        "y_true": 153.8000030517578,
+        "y_pred": 181.16000366210938,
+        "residual": 27.360000610351562,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19027",
+        "county_name": "CARROLL",
+        "year": 2019,
+        "y_true": 219.6999969482422,
+        "y_pred": 193.92999267578125,
+        "residual": -25.770000457763672,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19027",
+        "county_name": "CARROLL",
+        "year": 2020,
+        "y_true": 150.60000610351562,
+        "y_pred": 175.2100067138672,
+        "residual": 24.610000610351562,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19025",
+        "county_name": "CALHOUN",
+        "year": 2021,
+        "y_true": 217.8000030517578,
+        "y_pred": 193.91000366210938,
+        "residual": -23.889999389648438,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19083",
+        "county_name": "HARDIN",
+        "year": 2020,
+        "y_true": 155.6999969482422,
+        "y_pred": 178.55999755859375,
+        "residual": 22.860000610351562,
+        "ndvi_missing": false
+      },
+      {
+        "fips": "19131",
+        "county_name": "MITCHELL",
+        "year": 2020,
+        "y_true": 203.3000030517578,
+        "y_pred": 180.6300048828125,
+        "residual": -22.670000076293945,
+        "ndvi_missing": false
+      }
+    ],
+    "mean_abs_error_when_ndvi_missing": null,
+    "mean_abs_error_when_ndvi_present": 13.964201927185059,
+    "n_ndvi_missing_in_test": 0,
+    "interpretation": "Pas assez d'exemples a NDVI manquant dans le test pour conclure statistiquement"
+  },
+  "n_seeds": 5
+}

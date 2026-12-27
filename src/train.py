@@ -1,3 +1,11 @@
+"""Script d'entrainement (Tache 4, Partie D) : entraine une variante de modele
+(unimodal, fusion simple ou fusion retenue) sur plusieurs graines, journalise
+chaque run dans MLflow (parametres, metriques, artefacts), et ecrit un resume
+multi-graines dans reports/train_<variant>_seeds.json.
+
+Usage : python -m src.train --model-config configs/models/<variant>.yaml
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -9,7 +17,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")
+matplotlib.use("Agg")  # pas d'affichage graphique interactif (on tourne en CI/serveur)
 import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
@@ -29,16 +37,21 @@ STAGE = "train"
 
 
 def compute_rmse(preds: np.ndarray, targets: np.ndarray) -> float:
+    """Racine de l'erreur quadratique moyenne (bu/acre) -- metrique principale du projet."""
     return float(np.sqrt(np.mean((preds - targets) ** 2)))
 
 
 def compute_r2(preds: np.ndarray, targets: np.ndarray) -> float:
+    """Coefficient de determination R^2 : proportion de la variance du rendement
+    expliquee par le modele (1 = parfait, 0 = pas mieux que la moyenne)."""
     ss_res = np.sum((targets - preds) ** 2)
     ss_tot = np.sum((targets - targets.mean()) ** 2)
     return float(1 - ss_res / ss_tot) if ss_tot > 0 else float("nan")
 
 
 def git_commit_hash() -> str:
+    """Hash du commit Git courant, pour tracer dans MLflow exactement quelle version
+    du code a produit ce run (traçabilite demandee en Tache 4, Partie D.3)."""
     try:
         return subprocess.run(
             ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
@@ -48,6 +61,8 @@ def git_commit_hash() -> str:
 
 
 def dvc_lock_hash() -> str:
+    """Empreinte de dvc.lock (donc, indirectement, de la version des donnees utilisees),
+    tracee dans MLflow en complement du hash Git."""
     import hashlib
 
     path = Path("dvc.lock")
@@ -58,6 +73,8 @@ def dvc_lock_hash() -> str:
 
 @torch.no_grad()
 def evaluate_loader(model: MultimodalModel, loader: DataLoader) -> dict:
+    """Passe le modele en mode evaluation (pas de dropout/gradient) et calcule
+    RMSE + R^2 sur l'ensemble du DataLoader donne (val ou test)."""
     model.eval()
     all_preds, all_targets = [], []
     for batch in loader:
@@ -69,6 +86,19 @@ def evaluate_loader(model: MultimodalModel, loader: DataLoader) -> dict:
     return {"rmse": compute_rmse(preds, targets), "r2": compute_r2(preds, targets)}
 
 
+def effective_train_params(model_cfg: dict, train_params: dict) -> dict:
+    """Permet a une config de modele (configs/models/*.yaml) de surcharger localement les
+    hyperparametres globaux de configs/params.yaml:train -- necessaire pour que l'optimisation
+    Optuna (Tache 5, Partie B) puisse tester des lr/batch_size/epochs differents par variante
+    sans dupliquer toute la logique d'entrainement. Sans surcharge, comportement inchange."""
+    overridable = ["lr_encoders", "lr_fusion", "weight_decay", "batch_size", "epochs", "patience"]
+    merged = dict(train_params)
+    for key in overridable:
+        if key in model_cfg:
+            merged[key] = model_cfg[key]
+    return merged
+
+
 def train_one_seed(
     seed: int,
     model_cfg: dict,
@@ -78,17 +108,26 @@ def train_one_seed(
     test_ds: MultimodalDataset,
     county_vocab_size: int,
     logger,
+    optuna_trial=None,
 ) -> dict:
-    set_seed(seed)
+    """Entraine un modele complet pour UNE graine donnee : boucle d'epoques avec
+    arret anticipe (early stopping) sur le RMSE de validation, puis evaluation
+    finale sur test avec le meilleur point de controle rencontre."""
+    set_seed(seed)  # graines Python/NumPy/PyTorch fixees pour la reproductibilite
+    train_params = effective_train_params(model_cfg, train_params)
 
     train_loader = DataLoader(
         train_ds, batch_size=train_params["batch_size"], shuffle=True, collate_fn=collate_fn
     )
+    # Val/test sont evalues d'un seul coup (un seul "batch" de la taille du dataset
+    # entier) : pas besoin de les decouper, ils ne servent qu'a mesurer, pas a entrainer.
     val_loader = DataLoader(val_ds, batch_size=len(val_ds), shuffle=False, collate_fn=collate_fn)
     test_loader = DataLoader(test_ds, batch_size=len(test_ds), shuffle=False, collate_fn=collate_fn)
 
     model = MultimodalModel(model_cfg, county_vocab_size)
 
+    # Deux groupes de parametres avec des taux d'apprentissage differents : les
+    # encodeurs (souvent plus lents a ajuster) et le reste (fusion + tete).
     encoder_params = list(model.encoders.parameters())
     fusion_head_params = list(model.fusion.parameters())
     if model.head is not None:
@@ -100,7 +139,7 @@ def train_one_seed(
         ],
         weight_decay=train_params["weight_decay"],
     )
-    loss_fn = torch.nn.MSELoss()
+    loss_fn = torch.nn.MSELoss()  # erreur quadratique moyenne : la perte a minimiser
 
     best_val_rmse = float("inf")
     best_state = None
@@ -112,11 +151,11 @@ def train_one_seed(
         epoch_losses = []
         t0 = time.time()
         for batch in train_loader:
-            optimizer.zero_grad()
+            optimizer.zero_grad()  # on remet les gradients a zero avant chaque batch
             preds = model(batch["inputs"], batch["mask"], apply_modality_dropout=True)
             loss = loss_fn(preds, batch["y"])
-            loss.backward()
-            optimizer.step()
+            loss.backward()  # calcule les gradients (retropropagation)
+            optimizer.step()  # met a jour les poids du modele
             epoch_losses.append(loss.item())
         epoch_time = time.time() - t0
 
@@ -132,21 +171,38 @@ def train_one_seed(
             }
         )
         if mlflow.active_run():
+            # On journalise la courbe d'apprentissage epoque par epoque dans MLflow.
             mlflow.log_metrics(
                 {"train_loss": train_loss, "val_rmse": val_metrics["rmse"], "val_r2": val_metrics["r2"]},
                 step=epoch,
             )
 
         if val_metrics["rmse"] < best_val_rmse - 1e-6:
+            # Nouveau meilleur RMSE de validation : on sauvegarde une copie des poids
+            # (c'est CE point de controle qui sera utilise a la fin, pas le dernier).
             best_val_rmse = val_metrics["rmse"]
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
             epochs_without_improvement = 0
         else:
             epochs_without_improvement += 1
             if epochs_without_improvement >= train_params["patience"]:
+                # Arret anticipe (early stopping) : trop d'epoques sans amelioration,
+                # pas la peine de continuer (et ca evite le sur-apprentissage).
                 logger.info("Early stopping a l'epoque %d (seed=%d)", epoch, seed)
                 break
 
+        if optuna_trial is not None:
+            # Integration avec l'optimisation d'hyperparametres (Tache 5, Partie B) :
+            # Optuna peut decider d'arreter ("pruner") un essai manifestement mauvais
+            # avant la fin de l'entrainement, pour economiser du temps de calcul.
+            import optuna
+
+            optuna_trial.report(val_metrics["rmse"], step=epoch)
+            if optuna_trial.should_prune():
+                raise optuna.TrialPruned()
+
+    # On revient aux poids du MEILLEUR point de controle (pas forcement le dernier)
+    # avant de calculer les metriques finales.
     model.load_state_dict(best_state)
     val_metrics = evaluate_loader(model, val_loader)
     test_metrics = evaluate_loader(model, test_loader)
@@ -165,6 +221,9 @@ def train_one_seed(
 
 
 def run(model_config_path: str, config_path: str = "configs/params.yaml") -> None:
+    """Point d'entree de l'etape DVC `train` : entraine la variante de modele donnee
+    sur toutes les graines configurees, journalise chaque run dans MLflow, sauvegarde
+    le meilleur modele sur disque, et ecrit un resume multi-graines dans reports/."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
     model_cfg = load_model_config(model_config_path)
@@ -194,6 +253,8 @@ def run(model_config_path: str, config_path: str = "configs/params.yaml") -> Non
 
     seed_results = []
     for seed in train_params["seeds"]:
+        # Un run MLflow distinct par graine : on peut ainsi comparer les graines
+        # entre elles dans l'interface MLflow, et calculer moyenne/ecart-type apres.
         with mlflow.start_run(run_name=f"{variant}_seed{seed}"):
             mlflow.log_params(
                 {
@@ -222,7 +283,7 @@ def run(model_config_path: str, config_path: str = "configs/params.yaml") -> Non
                     "final_test_r2": result["test"]["r2"],
                 }
             )
-            mlflow.log_artifact(model_config_path)
+            mlflow.log_artifact(model_config_path)  # garde une copie exacte de la config utilisee
             seed_results.append(result)
             logger.info(
                 "[%s] seed=%d val_rmse=%.3f test_rmse=%.3f (%d epoques, %d params)",
@@ -230,6 +291,8 @@ def run(model_config_path: str, config_path: str = "configs/params.yaml") -> Non
                 result["n_epochs_trained"], result["n_params"],
             )
 
+    # Parmi toutes les graines, on garde pour la suite (sauvegarde disque, courbe
+    # d'apprentissage) celle qui a obtenu le meilleur RMSE de validation.
     best = min(seed_results, key=lambda r: r["val"]["rmse"])
 
     model_dir = Path("models") / variant
@@ -240,6 +303,8 @@ def run(model_config_path: str, config_path: str = "configs/params.yaml") -> Non
         Path(model_config_path).read_text(encoding="utf-8"), encoding="utf-8"
     )
 
+    # Courbe d'apprentissage (perte train + RMSE validation par epoque) de la
+    # meilleure graine, sauvegardee comme figure pour le rapport.
     plots_dir = Path(params["paths"]["reports_dir"]) / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
     history = best["history"]
@@ -253,6 +318,8 @@ def run(model_config_path: str, config_path: str = "configs/params.yaml") -> Non
     plt.savefig(plots_dir / f"{variant}_learning_curve.png", dpi=110)
     plt.close()
 
+    # Resume multi-graines (moyenne +/- ecart-type) : c'est ce fichier qui permet de
+    # mesurer si un ecart entre deux modeles est "reel" ou juste du bruit entre graines.
     summary = {
         "variant": variant,
         "n_params": best["n_params"],
@@ -283,8 +350,8 @@ def run(model_config_path: str, config_path: str = "configs/params.yaml") -> Non
         json.dumps(summary, indent=2), encoding="utf-8"
     )
     logger.info(
-        "Entrainement termine pour %s : test_rmse=%.3f +/- %.3f (3 graines)",
-        variant, summary["test_rmse_mean"], summary["test_rmse_std"],
+        "Entrainement termine pour %s : test_rmse=%.3f +/- %.3f (%d graines)",
+        variant, summary["test_rmse_mean"], summary["test_rmse_std"], len(seed_results),
     )
 
 

@@ -220,9 +220,20 @@ expérience `projet7_surveillance_agricole`), avec :
 - **Artefacts** : le fichier de configuration du modèle.
 - **Tags** : `model_type` (nom de la variante).
 
-Consultable via `python -m mlflow ui --backend-store-uri sqlite:///mlflow.db` ->
-`http://localhost:5000` (nécessite `flask`/`waitress`, ajoutés à `requirements.txt` — absents du
-paquet `mlflow-skinny` utilisé jusqu'ici, problème détecté et corrigé en préparant cette démo).
+Consultable via `make mlflow-ui-setup` (une fois) puis `make mlflow-ui` -> `http://localhost:5000`.
+
+**Un second problème, plus profond, découvert en préparant la démo de ce suivi** : installer le
+paquet complet `mlflow` (nécessaire pour l'interface web — `mlflow-skinny`, utilisé pour
+l'entraînement, n'embarque **aucun fichier HTML/JS** de l'interface, contrairement à ce que
+suggérait l'erreur initiale "flask/waitress manquant") dans l'environnement principal **casse
+PyTorch sous Windows** (`OSError: [WinError 1114]` au chargement de `torch/lib/c10.dll`).
+Diagnostic par isolement systématique (`import torch` seul : OK ; `import mlflow; import torch` :
+crash) : le coupable exact est `pyarrow`, une dépendance transitive du paquet complet `mlflow`, qui
+entre en conflit de DLL natives avec PyTorch sur Windows. **Correctif** : `mlflow` complet est
+isolé dans un second environnement virtuel dédié, `.venv-mlflow-ui/` (`requirements-mlflow-ui.txt`),
+qui ne contient **jamais** PyTorch — donc jamais ce conflit. L'environnement principal (`.venv`)
+garde `mlflow-skinny`, suffisant pour tracer les expériences pendant l'entraînement. Documenté dans
+`README.md` et le `Makefile` (cibles `mlflow-ui-setup`/`mlflow-ui`).
 
 ### 5.4 Intégration continue
 
@@ -231,6 +242,17 @@ configuration de CI force `train.epochs: 1`, `train.patience: 1`, `train.seeds: 
 époque, une seule graine, sur l'échantillon réduit déjà utilisé pour le reste du pipeline) — en
 plus des tests du modèle (`tests/test_models.py`, inclus dans la suite pytest complète). Objectif
 assumé : détecter une régression de code, pas mesurer une performance.
+
+**Un vrai échec CI rencontré et corrigé** : après l'ajout de l'entraînement de fumée, le pipeline
+CI échouait (`exit code 255`, 4 tests de `tests/test_models.py` en échec). Diagnostiqué en
+**reproduisant exactement l'environnement CI en local** (mode `sample` d'une seule année, mêmes
+paramètres d'entraînement réduits) plutôt qu'en devinant depuis les logs : avec un seul échantillon
+dans le split train, la variable météo a une **variance nulle** -> la normalisation
+`(x - moyenne) / écart-type` divise par zéro -> `NaN` qui se propage dans tout le modèle.
+**Correctif** : un epsilon (`1e-8`) ajouté au dénominateur dans `_normalize()`
+(`src/data/dataset.py`), sans aucun effet sur les résultats en mode réel (écart-type non-nul en
+pratique) — revérifié après coup en restaurant le mode réel (mêmes RMSE qu'avant, ex. 16,48 pour
+`fusion_retenue`) pour s'assurer que le correctif n'a rien changé au résultat de la section 6.2.
 
 <div style="page-break-after: always;"></div>
 
@@ -299,6 +321,18 @@ montrent pas de divergence train/validation notable.
 
 `reports/plots/comparison_rmse.png` (comparaison des 5 modèles), et par variante :
 `*_learning_curve.png`, `*_pred_vs_actual.png`, `*_residuals.png`.
+
+### 6.5 Au-delà du minimum demandé (bonus Tâche 4)
+
+| Bonus | Ce qui a été fait |
+|---|---|
+| **Baselines** | 3 baselines unimodales livrées (comté, météo, NDVI) au lieu du minimum habituel de 2 — pour pouvoir isoler la contribution de **chaque** modalité individuellement, pas seulement "unimodal vs fusion". |
+| **Fusion tardive** | Deux implémentations de fusion fournies (`src/models/fusion/concat.py` **et** `late.py`), alors qu'une seule était requise — `late.py` (`produces_final_output=True`) permet de comparer fusion précoce/intermédiaire (comté module météo/NDVI avant la tête) à une fusion tardive (chaque modalité produit sa propre prédiction, combinées ensuite). |
+| **Graphiques** | 4 figures par variante (`learning_curve`, `pred_vs_actual`, `residuals`) + 1 figure comparative globale (`comparison_rmse.png`), générées automatiquement par `dvc repro` — au-delà du simple tableau de métriques demandé. |
+| **Détection automatique de sur-apprentissage** | `src/analyze_results.py: detect_overfitting()` compare automatiquement la tendance perte train / RMSE validation sur les 30% derniers épisodes de chaque variante, plutôt que de se fier à une lecture visuelle manuelle des courbes. |
+| **Traçabilité renforcée dans MLflow** | Hash du commit Git **et** hash de `dvc.lock` enregistrés comme tags à chaque run, pour retrouver exactement quelle version du code et des données a produit un résultat donné — non demandé explicitement par l'énoncé. |
+| **Diagnostic réel du conflit MLflow/PyTorch** | Isolation systématique par imports successifs jusqu'au coupable exact (`pyarrow`), plutôt qu'un simple contournement — voir §5.3. |
+| **CI étendue à l'entraînement** | Le smoke-training (§5.4) et ses 4 tests de modèle tournent à chaque push, pas seulement en local — un vrai bug (division par zéro) a été détecté **par la CI elle-même**, pas anticipé sur le papier. |
 
 <div style="page-break-after: always;"></div>
 

@@ -1,3 +1,11 @@
+"""Decoupage du jeu de donnees fusionne en train/val/test, et calcul des statistiques
+de normalisation (moyenne/ecart-type) utilisees plus tard pour entrainer les modeles.
+
+Le decoupage se fait PAR COMTE (pas ligne par ligne au hasard) : c'est ce qui garantit
+qu'un meme comte n'apparait jamais a la fois dans le train et dans le test, et evite
+donc une fuite de donnees (voir tests/test_leakage.py).
+"""
+
 from __future__ import annotations
 
 import json
@@ -17,15 +25,23 @@ STAGE = "split"
 
 
 def numeric_feature_columns(params: dict) -> list[str]:
+    """Liste des colonnes numeriques (meteo + NDVI mensuel) dont on va calculer les
+    statistiques de normalisation."""
     months = params["ndvi"]["months"]
     return ["avg_temp_nasa", "rainfall_mm_nasa"] + [f"ndvi_{m:02d}" for m in months]
 
 
 def split_by_entity(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.DataFrame]:
+    """Separe le jeu de donnees en train/val/test en repartissant les COMTES entre
+    les 3 ensembles (pas les lignes individuellement) : toutes les lignes d'un comte
+    donne vont entierement dans un seul ensemble, jamais partagees entre plusieurs.
+    C'est la strategie anti-fuite de donnees recommandee par la Tache 3."""
     split_cfg = params["split"]
     entity_col = split_cfg["entity_column"]
 
     entities = sorted(df[entity_col].unique())
+    # Graine fixee : le melange aleatoire des comtes est toujours le meme d'une
+    # execution a l'autre (reproductibilite).
     rng = np.random.default_rng(params["seed"])
     shuffled = rng.permutation(entities)
 
@@ -33,6 +49,7 @@ def split_by_entity(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.Data
     n_train = int(round(n * split_cfg["train_fraction"]))
     n_val = int(round(n * split_cfg["val_fraction"]))
 
+    # Le reste (apres train et val) part automatiquement dans le test.
     train_entities = set(shuffled[:n_train])
     val_entities = set(shuffled[n_train : n_train + n_val])
     test_entities = set(shuffled[n_train + n_val :])
@@ -51,11 +68,15 @@ def split_by_entity(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.Data
 
 
 def split_by_year(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.DataFrame]:
+    """Strategie alternative : separe par annee plutot que par comte (ex. entrainer
+    sur 2019-2020, tester sur 2021). Utile pour simuler un decalage temporel."""
     split_cfg = params["split"]
     train_years = set(split_cfg["train_years"])
     val_years = set(split_cfg["val_years"])
     test_years = set(split_cfg["test_years"])
 
+    # Verifie qu'aucune annee n'est utilisee dans deux ensembles a la fois (ce
+    # serait aussi une forme de fuite de donnees).
     overlap = (train_years & val_years) | (train_years & test_years) | (val_years & test_years)
     if overlap:
         raise ValueError(f"Chevauchement d'annees entre splits (fuite potentielle) : {overlap}")
@@ -71,6 +92,7 @@ def split_by_year(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.DataFr
 
 
 def split_dataset(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.DataFrame]:
+    """Choisit la strategie de split a utiliser selon configs/params.yaml (split.strategy)."""
     strategy = params["split"]["strategy"]
     if strategy == "by_entity":
         return split_by_entity(df, params, logger)
@@ -80,6 +102,9 @@ def split_dataset(df: pd.DataFrame, params: dict, logger) -> dict[str, pd.DataFr
 
 
 def compute_normalization_stats(train_df: pd.DataFrame, columns: list[str]) -> dict:
+    """Calcule moyenne et ecart-type de chaque colonne numerique, UNIQUEMENT sur le
+    train. Utiliser le val/test ici serait une fuite de donnees : le modele "verrait"
+    indirectement des informations du test avant meme d'etre entraine."""
     stats = {}
     for col in columns:
         stats[col] = {"mean": float(train_df[col].mean()), "std": float(train_df[col].std(ddof=0))}
@@ -87,6 +112,10 @@ def compute_normalization_stats(train_df: pd.DataFrame, columns: list[str]) -> d
 
 
 def run(config_path: str = "configs/params.yaml") -> dict[str, pd.DataFrame]:
+    """Point d'entree de l'etape : lit le jeu de donnees fusionne, le decoupe en
+    train/val/test, calcule les statistiques de normalisation, sauvegarde les 3 CSV
+    et les stats, et ecrit un rapport incluant la liste des comtes de chaque split
+    (utile pour verifier manuellement l'absence de chevauchement)."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 

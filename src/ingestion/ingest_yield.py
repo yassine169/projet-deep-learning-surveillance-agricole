@@ -1,3 +1,12 @@
+"""Collecte du rendement du mais (yield_bu_ac) par comte et par annee.
+
+Deux modes possibles, choisis par configs/params.yaml (yield.source) :
+- "real" : on interroge la vraie API USDA NASS QuickStats.
+- autre valeur : on genere des donnees simulees (utile pour la CI, sans cle d'API).
+Si le mode reel echoue (ex. cle manquante, API indisponible), on bascule automatiquement
+sur le mode simule plutot que de faire planter tout le pipeline.
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -19,11 +28,22 @@ STAGE = "ingest_yield"
 
 
 def _stable_seed(base_seed: int, fips: str, year: int) -> int:
+    """Transforme (graine de base, comte, annee) en un nombre entier deterministe.
+
+    On s'en sert comme graine pour numpy : ca garantit que le "faux" rendement genere
+    pour un comte/une annee donnee est toujours le meme a chaque execution (reproductible),
+    sans avoir a stocker ces valeurs quelque part.
+    """
     key = f"{base_seed}:{fips}:{year}".encode()
     return int(hashlib.sha256(key).hexdigest()[:8], 16)
 
 
 def simulate_yield(params: dict, logger) -> pd.DataFrame:
+    """Genere un rendement fictif (loi normale bornee) pour chaque comte/annee demande.
+
+    Utilise quand on n'a pas (ou ne veut pas utiliser) la vraie cle d'API USDA NASS,
+    par exemple en integration continue.
+    """
     logger.warning(
         "RENDEMENT SIMULE (comtes fictifs, pas de vraies donnees USDA NASS) - "
         "voir configs/params.yaml: yield.source pour activer la collecte reelle "
@@ -36,6 +56,8 @@ def simulate_yield(params: dict, logger) -> pd.DataFrame:
     for fips in params["region"]["fixture_fips"]:
         for year in get_years(params):
             rng = np.random.default_rng(_stable_seed(base_seed, fips, year))
+            # On tire une valeur aleatoire autour d'une moyenne realiste, puis on la
+            # borne (clip) pour eviter des rendements absurdes (negatifs, par exemple).
             value = np.clip(rng.normal(loc=cfg["mean"], scale=cfg["std"]), cfg["clip_min"], cfg["clip_max"])
             records.append(
                 {
@@ -49,8 +71,11 @@ def simulate_yield(params: dict, logger) -> pd.DataFrame:
 
 
 def fetch_real_yield(params: dict, logger) -> pd.DataFrame:
+    """Interroge la vraie API USDA NASS QuickStats et renvoie le rendement reel du mais
+    pour les comtes de l'Etat/annees configures."""
     nass_key = os.environ.get("NASS_KEY")
     if not nass_key:
+        # Message d'erreur explicite : dit exactement quoi faire pour corriger le probleme.
         raise RuntimeError(
             "NASS_KEY absente de l'environnement (.env) - impossible d'appeler l'API USDA NASS QuickStats. "
             "Cree une cle sur https://quickstats.nass.usda.gov/api puis renseigne NASS_KEY dans .env."
@@ -60,6 +85,8 @@ def fetch_real_yield(params: dict, logger) -> pd.DataFrame:
     region = params["region"]
     years = get_years(params)
 
+    # Parametres de la requete HTTP envoyee a l'API (filtre par culture, type de
+    # statistique, niveau geographique, Etat, plage d'annees).
     request_params = {
         "key": nass_key,
         "commodity_desc": cfg["commodity_desc"],
@@ -78,9 +105,16 @@ def fetch_real_yield(params: dict, logger) -> pd.DataFrame:
         raise RuntimeError("Reponse USDA NASS vide - verifie les parametres de la requete (region/annees).")
 
     df = pd.DataFrame(payload)
+    # L'API renvoie plusieurs types de mesures pour le meme comte (surface, rendement,
+    # production...) : on ne garde que la ligne qui correspond exactement au rendement.
     df = df[df["short_desc"] == cfg["short_desc"]]
+    # Le code FIPS officiel (identifiant du comte) est la concatenation du code de
+    # l'Etat (2 chiffres) et du code du comte (3 chiffres), chacun complete par des
+    # zeros a gauche si besoin (ex. "19" + "001" = "19001").
     df["fips"] = (df["state_fips_code"].astype(str).str.zfill(2) + df["county_code"].astype(str).str.zfill(3))
     df["year"] = df["year"].astype(int)
+    # Les valeurs renvoyees par l'API contiennent des virgules de separateur de
+    # milliers (ex. "1,234") : on les retire avant de convertir en nombre.
     df["yield_bu_ac"] = pd.to_numeric(df["Value"].str.replace(",", "", regex=False), errors="coerce")
     df = df.rename(columns={"county_name": "county_name"})
 
@@ -91,6 +125,8 @@ def fetch_real_yield(params: dict, logger) -> pd.DataFrame:
 
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
+    """Point d'entree de l'etape : collecte le rendement (reel ou simule selon la
+    config), le sauvegarde en CSV, et ecrit un rapport de statistiques."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
@@ -100,6 +136,8 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
             df = fetch_real_yield(params, logger)
             logger.info("Rendement USDA NASS (reel) recupere : %d lignes.", len(df))
         except Exception as exc:
+            # Si la collecte reelle echoue (pas de cle, API en panne...), on ne bloque
+            # pas tout le pipeline : on retombe sur des donnees simulees a la place.
             logger.error(
                 "Collecte USDA NASS reelle impossible (%s) - bascule sur le mode simule pour ne pas bloquer "
                 "le pipeline.",

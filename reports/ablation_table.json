@@ -1,0 +1,89 @@
+{
+  "reference_variant": "fusion_retenue",
+  "rows": [
+    {
+      "configuration": "Modele complet (fusion_retenue)",
+      "variant": "fusion_retenue",
+      "categorie": null,
+      "rmse_test_mean": 16.3581,
+      "rmse_test_std": 0.3595,
+      "ecart_vs_modele_complet": 0.0,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Sans comte (meteo+ndvi retires -> meteo seule)",
+      "variant": "unimodal_weather",
+      "categorie": "retrait modalite",
+      "rmse_test_mean": 14.3619,
+      "rmse_test_std": 0.1005,
+      "ecart_vs_modele_complet": -1.9963,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Sans meteo (-> ndvi seule)",
+      "variant": "unimodal_ndvi",
+      "categorie": "retrait modalite",
+      "rmse_test_mean": 25.3426,
+      "rmse_test_std": 0.5886,
+      "ecart_vs_modele_complet": 8.9844,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Sans ndvi (-> comte seul)",
+      "variant": "unimodal_county",
+      "categorie": "retrait modalite",
+      "rmse_test_mean": 20.4854,
+      "rmse_test_std": 0.0046,
+      "ecart_vs_modele_complet": 4.1272,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Fusion retenue -> concatenation",
+      "variant": "fusion_simple",
+      "categorie": "fusion",
+      "rmse_test_mean": 16.0422,
+      "rmse_test_std": 1.0955,
+      "ecart_vs_modele_complet": -0.316,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Fusion retenue -> fusion tardive",
+      "variant": "fusion_retenue_late",
+      "categorie": "fusion",
+      "rmse_test_mean": 17.7573,
+      "rmse_test_std": 1.0143,
+      "ecart_vs_modele_complet": 1.3992,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Sans modality dropout",
+      "variant": "fusion_retenue_no_moddrop",
+      "categorie": "regularisation",
+      "rmse_test_mean": 16.7227,
+      "rmse_test_std": 0.9051,
+      "ecart_vs_modele_complet": 0.3646,
+      "n_graines": 5
+    },
+    {
+      "configuration": "Sans county UNK dropout (composant propre a notre architecture)",
+      "variant": "fusion_retenue_no_countyunk",
+      "categorie": "regularisation",
+      "rmse_test_mean": 54.9076,
+      "rmse_test_std": 21.0386,
+      "ecart_vs_modele_complet": 38.5495,
+      "n_graines": 5
+    }
+  ],
+  "non_applicable": [
+    {
+      "configuration": "Sans pertes auxiliaires",
+      "statut": "non applicable",
+      "justification": "Aucune perte auxiliaire n'est utilisee dans notre architecture (lambda=0 par defaut, voir docs/partie_B_fusion.md section 4.4) -- rien a retirer."
+    },
+    {
+      "configuration": "Encodeurs figes vs affines",
+      "statut": "non applicable",
+      "justification": "Nos encodeurs (embedding comte, MLP meteo/ndvi) sont tous entraines de zero, pas pre-entraines -- il n'y a pas d'encodeur a figer/degeler (deja note Tache 4, Partie C.3)."
+    }
+  ]
+}

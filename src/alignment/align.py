@@ -1,3 +1,11 @@
+"""Fusionne (aligne) les 3 modalites nettoyees en un seul tableau : une ligne par
+(comte, annee), avec le rendement, la meteo et le NDVI correspondants.
+
+Le rendement et le NDVI sont joints par (fips, year) -- les deux sont par comte.
+La meteo, elle, n'est connue qu'au niveau de l'Etat entier, donc elle est jointe
+seulement par "year" (toutes les lignes d'une meme annee recoivent la meme meteo).
+"""
+
 from __future__ import annotations
 
 import sys
@@ -16,15 +24,24 @@ JOIN_KEYS = ["fips", "year"]
 
 
 def _keys(df: pd.DataFrame) -> set[tuple]:
+    """Renvoie l'ensemble des couples (fips, year) presents dans un DataFrame, pour
+    pouvoir comparer facilement quelles cles existent dans une modalite et pas l'autre."""
     return set(map(tuple, df[JOIN_KEYS].drop_duplicates().values.tolist()))
 
 
 def align_modalities(
     df_yield: pd.DataFrame, df_weather: pd.DataFrame, df_ndvi: pd.DataFrame, logger
 ) -> tuple[pd.DataFrame, dict]:
+    """Fusionne les 3 modalites et calcule un rapport de couverture : combien de
+    cles (comte, annee) existaient dans chaque source, combien ont ete perdues
+    parce qu'elles n'avaient pas de correspondance dans l'autre modalite. Cette
+    comptabilite explicite est ce qu'exige le test de coherence inter-modalites
+    (aucune cle perdue silencieusement)."""
     keys_yield = _keys(df_yield)
     keys_ndvi = _keys(df_ndvi)
 
+    # Intersection : les cles presentes dans les deux sources a la fois (celles
+    # qui survivront a la jointure interne ci-dessous).
     common_keys = keys_yield & keys_ndvi
     lost_from_yield = keys_yield - common_keys
     lost_from_ndvi = keys_ndvi - common_keys
@@ -46,7 +63,10 @@ def align_modalities(
             len(years_missing_weather), sorted(years_missing_weather),
         )
 
+    # Jointure interne (inner join) : on ne garde que les lignes qui ont a la fois
+    # un rendement ET un NDVI pour le meme comte/annee.
     df_merged = df_yield.merge(df_ndvi, on=JOIN_KEYS, how="inner")
+    # La meteo est jointe uniquement sur l'annee (elle n'est pas par comte).
     df_merged = df_merged.merge(df_weather, on=["year"], how="inner")
 
     coverage = {
@@ -61,11 +81,15 @@ def align_modalities(
 
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
+    """Point d'entree de l'etape : lit les 3 modalites nettoyees/brutes, les fusionne,
+    sauvegarde le resultat en CSV, et ecrit un rapport de couverture de la jointure."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
     df_yield = pd.read_csv(Path(params["paths"]["interim_dir"]) / "yield_clean.csv", dtype={"fips": str})
 
+    # Le NDVI vient soit du fichier reel soit du fichier simule, selon ce qui a
+    # reellement ete produit par ingest_ndvi lors de la derniere execution.
     ndvi_path = resolve_ndvi_path(params)
 
     df_weather = pd.read_csv(params["paths"]["weather_csv"])

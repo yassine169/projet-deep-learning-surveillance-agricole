@@ -1,0 +1,15 @@
+{
+  "base_url": "http://127.0.0.1:8099",
+  "sequential": {
+    "n": 60,
+    "p50_ms": 29.792,
+    "p95_ms": 44.727,
+    "mean_ms": 29.306
+  },
+  "concurrent_load": {
+    "n_requests": 100,
+    "concurrency": 8,
+    "total_s": 1.659,
+    "throughput_req_per_s": 60.26
+  }
+}

@@ -1,0 +1,14 @@
+name: unimodal_county_optimized
+modalities:
+- county
+encoders:
+  county:
+    emb_dim: 32
+fusion:
+  name: concat
+modality_dropout: 0.0
+county_unk_dropout: 0.053945713496652226
+lr_encoders: 0.00327242966059094
+lr_fusion: 0.012045290903541863
+weight_decay: 9.444574254983567e-05
+batch_size: 16

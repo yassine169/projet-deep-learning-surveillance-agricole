@@ -1,0 +1,72 @@
+{
+  "candidates": {
+    "unimodal_weather": {
+      "test_rmse_mean": 14.362,
+      "test_rmse_std": 0.1,
+      "n_params": 609,
+      "model_size_kb": 5.74,
+      "latency": {
+        "p50_ms": 0.2947,
+        "p95_ms": 0.6151,
+        "mean_ms": 0.3515,
+        "n_repeats": 300,
+        "device": "cpu"
+      }
+    },
+    "fusion_simple": {
+      "test_rmse_mean": 16.042,
+      "test_rmse_std": 1.095,
+      "n_params": 1681,
+      "model_size_kb": 10.72,
+      "latency": {
+        "p50_ms": 0.4376,
+        "p95_ms": 0.7852,
+        "mean_ms": 0.4864,
+        "n_repeats": 300,
+        "device": "cpu"
+      }
+    },
+    "fusion_retenue": {
+      "test_rmse_mean": 16.358,
+      "test_rmse_std": 0.36,
+      "n_params": 3313,
+      "model_size_kb": 18.5,
+      "latency": {
+        "p50_ms": 0.6953,
+        "p95_ms": 1.2553,
+        "mean_ms": 0.8037,
+        "n_repeats": 300,
+        "device": "cpu"
+      }
+    },
+    "fusion_retenue_optimized": {
+      "test_rmse_mean": 14.934,
+      "test_rmse_std": 0.673,
+      "n_params": 13601,
+      "model_size_kb": 58.69,
+      "latency": {
+        "p50_ms": 0.7169,
+        "p95_ms": 1.5684,
+        "mean_ms": 0.8348,
+        "n_repeats": 300,
+        "device": "cpu"
+      }
+    }
+  },
+  "decision": {
+    "modele_final_choisi": "fusion_retenue_optimized",
+    "justification": "fusion_retenue_optimized (meilleure config Optuna, Tache 5 Partie B, re-entrainee sur 5 graines) est choisi comme modele final. Son RMSE test (14.93 +/- 0.67) est desormais tres proche de celui de unimodal_weather (14.36 +/- 0.10, config par defaut) -- l'optimisation d'hyperparametres a elle seule ferme la quasi-totalite de l'ecart observe en Tache 4. A cela s'ajoutent deux arguments de robustesse qui favorisent la fusion : (1) un modele unimodal meteo n'a aucun mecanisme de repli si cette donnee (deja fragile, un seul point pour tout l'Etat) est manquante ou bruitee, alors que la fusion degrade `a peine quand le NDVI manque ; (2) sous decalage temporel (Partie D.4), la fusion generalise mieux a une annee non vue que la meteo seule. Au global, la fusion optimisee n'est plus un compromis precision/robustesse mais un quasi-meilleur-des-deux-mondes.",
+    "criteres": {
+      "performance": "l'optimisation Optuna (Tache 5 Partie B) reduit nettement l'ecart RMSE entre fusion_retenue et unimodal_weather (16.36 -> 14.93 pour la fusion, vs 14.36 pour la meteo par defaut) -- l'optimisation seule ferme la majeure partie de l'ecart de depart",
+      "robustesse": "fusion_retenue(_optimized) degrade beaucoup moins si le NDVI manque (nuages, frequent en pratique) ; unimodal_weather n'a tout simplement pas de repli si la meteo (deja fragile, 1 point/etat) est de mauvaise qualite. Masquage du comte : degradation nulle (0.0) confirmee aussi sur la config optimisee (meme architecture), conformement a la propriete architecturale documentee en Tache 5 Partie D/E.",
+      "decalage_temporel": "sous decalage temporel (D.4), fusion_retenue bat unimodal_weather (20.79 vs 26.30 RMSE) -- l'inverse du split principal -- renforcant le choix de la fusion pour un deploiement reel",
+      "latence_et_taille": "tous les modeles sont sub-milliseconde sur CPU et quelques Ko -- pas un facteur discriminant ici (contrairement a un deploiement mobile/edge)",
+      "complexite": "fusion_retenue_optimized a plus de parametres (13601, repr_dim=32 choisi par Optuna) mais reste trivial a servir"
+    },
+    "robustesse_mesuree": {
+      "fusion_retenue_rmse_degradation_if_ndvi_100pct_missing": -0.2518999999999991,
+      "unimodal_weather_cannot_handle_missing_weather": true
+    },
+    "limite_assumee": "Les tests de robustesse (Partie D) et d'explicabilite (Partie E) ont ete effectues sur la configuration PAR DEFAUT de fusion_retenue (avant optimisation Optuna). L'architecture est identique (seuls les hyperparametres changent) et l'ablation de masquage du comte confirme 0.0 de degradation sur la config optimisee aussi -- mais les autres resultats qualitatifs de robustesse/explicabilite n'ont pas ete re-verifies numeriquement sur fusion_retenue_optimized."
+  }
+}

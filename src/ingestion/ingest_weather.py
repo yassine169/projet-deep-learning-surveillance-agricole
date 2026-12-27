@@ -1,3 +1,10 @@
+"""Collecte de la meteo (temperature moyenne, pluie cumulee) via l'API NASA POWER.
+
+La meteo est calculee a l'echelle de l'Etat de l'Iowa (un seul point representatif),
+pas comte par comte -- c'est une simplification assumee et documentee (voir
+docs/DATA_CARD.md), contrairement au rendement et au NDVI qui sont bien par comte.
+"""
+
 from __future__ import annotations
 
 import json
@@ -20,10 +27,18 @@ NASA_POWER_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 
 
 def _cache_path(cache_dir: Path, lat: float, lon: float, year: int) -> Path:
+    """Nom du fichier de cache local pour un point et une annee donnes (evite de
+    rappeler l'API si on a deja les donnees sur disque)."""
     return cache_dir / f"weather_{lat}_{lon}_{year}.json"
 
 
 def aggregate_weather_values(temp_by_day: dict, rain_by_day: dict, missing_value: float) -> dict:
+    """Transforme les valeurs journalieres (un chiffre par jour de l'annee) en deux
+    chiffres resumes : temperature moyenne de l'annee, et pluie totale cumulee.
+
+    NASA POWER utilise une valeur sentinelle (ex. -999) pour signaler un jour sans
+    mesure : on l'exclut du calcul plutot que de la compter comme une vraie valeur.
+    """
     temp_values = [v for v in temp_by_day.values() if v != missing_value]
     rain_values = [v for v in rain_by_day.values() if v != missing_value]
 
@@ -39,16 +54,22 @@ def aggregate_weather_values(temp_by_day: dict, rain_by_day: dict, missing_value
 
 
 def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, logger) -> dict:
+    """Recupere (ou lit depuis le cache) la meteo d'une annee pour un point donne,
+    avec plusieurs tentatives en cas d'echec reseau (backoff exponentiel)."""
     weather_cfg = params["weather"]
     cache_dir = Path(params["paths"]["cache_dir"])
     cache_dir.mkdir(parents=True, exist_ok=True)
     cache_file = _cache_path(cache_dir, lat, lon, year)
 
     if cache_file.exists():
+        # Deja telecharge avant : on reutilise le fichier local, pas besoin de
+        # rappeler l'API (plus rapide, et evite de la solliciter inutilement).
         logger.debug("Cache meteo trouve : %s", cache_file)
         with cache_file.open("r", encoding="utf-8") as f:
             return json.load(f)
 
+    # Parametres de la requete : les variables demandees (temperature T2M, pluie
+    # PRECTOTCORR), le point (latitude/longitude) et la periode (toute l'annee).
     request_params = {
         "parameters": weather_cfg["parameters"],
         "community": weather_cfg["community"],
@@ -73,12 +94,15 @@ def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, log
             data = response.json()["properties"]["parameter"]
 
             result = aggregate_weather_values(data["T2M"], data["PRECTOTCORR"], missing_value)
+            # On sauvegarde le resultat dans le cache pour la prochaine fois.
             with cache_file.open("w", encoding="utf-8") as f:
                 json.dump(result, f)
             return result
 
         except Exception as exc:
             last_exc = exc
+            # Attente croissante entre deux tentatives (1s, puis 2s, puis 4s...) pour
+            # laisser le temps a l'API de se retablir plutot que de la bombarder.
             wait_s = backoff_base * (2 ** (attempt - 1))
             logger.warning(
                 "Echec NASA POWER (tentative %d/%d) lat=%s lon=%s annee=%s : %s -> nouvel essai dans %.1fs",
@@ -90,6 +114,8 @@ def fetch_nasa_power_yearly(lat: float, lon: float, year: int, params: dict, log
 
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
+    """Point d'entree de l'etape : collecte la meteo annee par annee, la sauvegarde
+    en CSV, et ecrit un rapport de statistiques."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
@@ -111,8 +137,10 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
             stats["year"] = year
             records.append(stats)
         except Exception as exc:
+            # Une annee en echec ne doit pas empecher de recuperer les autres.
             n_errors += 1
             logger.error("Abandon pour l'annee %s apres echecs repetes : %s", year, exc)
+        # Petite pause entre deux appels pour respecter les limites de l'API (rate limit).
         time.sleep(pause_s)
 
     df_weather = pd.DataFrame(records)

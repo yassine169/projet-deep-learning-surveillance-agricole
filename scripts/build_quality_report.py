@@ -1,3 +1,11 @@
+"""Bonus Tache 3 : genere un rapport de qualite HTML a partir des statistiques du pipeline.
+
+Ce script relit les fichiers reports/<etape>_stats.json ecrits par chaque etape du
+pipeline (volumes, taux de rejet...), dessine quelques graphiques de distribution, et
+assemble tout ca dans une page HTML (reports/quality_report.html) via un template
+Jinja2. A relancer apres chaque execution du pipeline pour avoir un rapport a jour.
+"""
+
 from __future__ import annotations
 
 import json
@@ -7,20 +15,23 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")
+matplotlib.use("Agg")  # mode "sans ecran" : on dessine directement dans des fichiers, pas une fenetre
 import matplotlib.pyplot as plt
 import pandas as pd
 from jinja2 import Template
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # pour pouvoir importer "src.*" depuis scripts/
 
 from src.common.config import load_params
 
+# Ordre d'affichage des etapes du pipeline dans le tableau du rapport
 STAGE_ORDER = [
     "ingest_yield", "ingest_weather", "ingest_ndvi",
     "validate_raw", "clean_yield", "align", "split",
 ]
 
+# Gabarit Jinja2 de la page HTML du rapport (les {{ ... }} sont remplaces par les vraies
+# valeurs au moment du rendu, voir Template(TEMPLATE).render(...) dans main()).
 TEMPLATE = """<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -97,19 +108,27 @@ Annees sans meteo correspondante : {{ align.years_missing_weather|length }}.
 
 
 def load_stage_report(reports_dir: Path, stage: str) -> dict:
+    """Lit le fichier reports/<stage>_stats.json d'une etape et prepare ses infos pour le template.
+
+    Si le fichier n'existe pas encore (etape jamais executee), renvoie des valeurs par
+    defaut a zero plutot que de planter.
+    """
     path = reports_dir / f"{stage}_stats.json"
     if not path.exists():
         return {"stage": stage, "n_in": 0, "n_out": 0, "rejection_rate": 0.0, "details": "(absent)"}
     data = json.loads(path.read_text(encoding="utf-8"))
+    # Les cles "extra" (specifiques a chaque etape) sont resumees en une seule chaine "details"
     extra_keys = [k for k in data if k not in ("stage", "n_in", "n_out", "rejection_rate")]
     details = ", ".join(f"{k}={data[k]}" for k in extra_keys if not isinstance(data[k], list))
     return {**data, "details": details[:200]}
 
 
 def build_figures(params: dict, figures_dir: Path) -> None:
+    """Dessine 4 graphiques simples (distributions + rendement par comte) et les sauvegarde en PNG."""
     figures_dir.mkdir(parents=True, exist_ok=True)
     df = pd.read_csv(params["paths"]["merged_csv"], dtype={"fips": str})
 
+    # Histogramme du rendement (variable cible)
     plt.figure(figsize=(5, 3.5))
     df["yield_bu_ac"].hist(bins=30, color="#2d6a4f")
     plt.title("Distribution du rendement (bu/acre, mais)")
@@ -118,6 +137,7 @@ def build_figures(params: dict, figures_dir: Path) -> None:
     plt.savefig(figures_dir / "dist_yield.png", dpi=110)
     plt.close()
 
+    # Histogramme du NDVI (on prend juillet si dispo, sinon la premiere colonne ndvi_* trouvee)
     ndvi_mid_season_col = "ndvi_07" if "ndvi_07" in df.columns else next(
         (c for c in df.columns if c.startswith("ndvi_")), None
     )
@@ -130,6 +150,7 @@ def build_figures(params: dict, figures_dir: Path) -> None:
     plt.savefig(figures_dir / "dist_ndvi.png", dpi=110)
     plt.close()
 
+    # Histogramme de la temperature moyenne (meteo)
     plt.figure(figsize=(5, 3.5))
     df["avg_temp_nasa"].hist(bins=20, color="#1b4332")
     plt.xlabel("avg_temp_nasa")
@@ -138,6 +159,7 @@ def build_figures(params: dict, figures_dir: Path) -> None:
     plt.savefig(figures_dir / "dist_weather.png", dpi=110)
     plt.close()
 
+    # Rendement moyen par comte, trie du plus petit au plus grand
     plt.figure(figsize=(6, 3.5))
     df.groupby("fips")["yield_bu_ac"].mean().sort_values().plot(kind="bar", color="#74c69d")
     plt.title("Rendement moyen par comte (fips)")
@@ -148,6 +170,8 @@ def build_figures(params: dict, figures_dir: Path) -> None:
 
 
 def main() -> None:
+    """Assemble le rapport complet : lit les stats de chaque etape, dessine les figures,
+    remplit le gabarit HTML, et ecrit reports/quality_report.html."""
     params = load_params()
     reports_dir = Path(params["paths"]["reports_dir"])
 

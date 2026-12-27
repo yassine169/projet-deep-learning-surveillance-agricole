@@ -1,3 +1,11 @@
+"""Script d'evaluation (Tache 4, Partie E) : recharge un modele deja entraine
+(models/<variant>/model.pt) et calcule ses metriques finales sur l'ensemble de
+test, ainsi qu'une mini-etude d'ablation (performance quand une modalite est
+masquee au moment du test).
+
+Usage : python -m src.evaluate --variant <variant>
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -26,6 +34,8 @@ STAGE = "evaluate"
 
 @torch.no_grad()
 def predict(model: MultimodalModel, loader: DataLoader) -> tuple[np.ndarray, np.ndarray]:
+    """Fait passer tout le DataLoader dans le modele (mode evaluation) et renvoie
+    les predictions et les vraies valeurs, cote a cote."""
     model.eval()
     all_preds, all_targets = [], []
     for batch in loader:
@@ -37,6 +47,9 @@ def predict(model: MultimodalModel, loader: DataLoader) -> tuple[np.ndarray, np.
 
 @torch.no_grad()
 def predict_with_masked_modality(model: MultimodalModel, loader: DataLoader, masked_modality: str):
+    """Comme predict(), mais en forcant le masque d'une modalite donnee a 0 pour
+    TOUT le test -- simule le cas ou cette modalite serait completement absente,
+    pour mesurer a quel point le modele en depend (mini-ablation, Tache 4/5)."""
     model.eval()
     all_preds, all_targets = [], []
     for batch in loader:
@@ -49,6 +62,9 @@ def predict_with_masked_modality(model: MultimodalModel, loader: DataLoader, mas
 
 
 def run(variant: str, config_path: str = "configs/params.yaml") -> None:
+    """Point d'entree de l'etape DVC `evaluate` : charge le modele sauvegarde pour
+    `variant`, calcule RMSE/R^2 de test, l'impact du masquage de chaque modalite,
+    les figures predit-vs-reel et des residus, et ecrit reports/metrics_<variant>.json."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
@@ -70,6 +86,8 @@ def run(variant: str, config_path: str = "configs/params.yaml") -> None:
     test_r2 = compute_r2(preds, targets)
     logger.info("[%s] Test final : RMSE=%.3f R2=%.3f (n=%d)", variant, test_rmse, test_r2, len(targets))
 
+    # Pour chaque modalite utilisee par ce modele (si plusieurs), on mesure de
+    # combien le RMSE se degrade si cette modalite est completement masquee au test.
     ablation = {}
     if len(model_cfg["modalities"]) > 1:
         for modality in model_cfg["modalities"]:
@@ -88,6 +106,8 @@ def run(variant: str, config_path: str = "configs/params.yaml") -> None:
     plots_dir = Path(params["paths"]["reports_dir"]) / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
 
+    # Figure 1 : rendement predit vs rendement reel (plus les points sont proches
+    # de la diagonale pointillee, meilleure est la prediction).
     plt.figure(figsize=(5, 5))
     plt.scatter(targets, preds, alpha=0.6, s=20, color="#1b4332")
     lims = [min(targets.min(), preds.min()), max(targets.max(), preds.max())]
@@ -99,6 +119,8 @@ def run(variant: str, config_path: str = "configs/params.yaml") -> None:
     plt.savefig(plots_dir / f"{variant}_pred_vs_actual.png", dpi=110)
     plt.close()
 
+    # Figure 2 : distribution des erreurs (predit - reel) -- devrait etre centree
+    # autour de zero si le modele n'est pas systematiquement biaise.
     plt.figure(figsize=(5, 3.5))
     residuals = preds - targets
     plt.hist(residuals, bins=15, color="#52b788")

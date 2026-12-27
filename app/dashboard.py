@@ -1,3 +1,10 @@
+"""Tableau de bord Streamlit de suivi du pipeline (bonus Tache 3, Partie A.4).
+
+Une petite application web (pas besoin de taper des commandes) qui affiche l'etat du pipeline
+deja execute (volumes, taux de rejet, derive detectee...), permet de relancer les tests ou tout
+le pipeline d'un clic, et d'ajouter de nouvelles donnees directement depuis le navigateur.
+"""
+
 from __future__ import annotations
 
 import json
@@ -41,8 +48,12 @@ STAGE_DIR_PARAM = {
 }
 
 
+# `@st.cache_data(ttl=10)` : Streamlit garde le resultat en memoire 10 secondes au lieu de
+# relire les fichiers a chaque interaction de l'utilisateur (page plus reactive).
 @st.cache_data(ttl=10)
 def load_reports(reports_dir: str) -> dict:
+    """Charge le fichier `reports/<etape>_stats.json` de chaque etape du pipeline (s'il existe)
+    -- c'est ce que chaque script d'ingestion/nettoyage ecrit automatiquement a chaque execution."""
     reports = {}
     for stage in STAGE_ORDER:
         path = Path(reports_dir) / f"{stage}_stats.json"
@@ -53,11 +64,15 @@ def load_reports(reports_dir: str) -> dict:
 
 @st.cache_data(ttl=10)
 def load_drift(reports_dir: str) -> dict | None:
+    """Charge le dernier rapport de derive genere par `make drift` (scripts/detect_drift.py),
+    ou `None` si aucun rapport n'a encore ete produit."""
     path = Path(reports_dir) / "drift_report.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def run_tests_readonly() -> tuple[bool, str]:
+    """Relance la suite de tests pytest en sous-processus (sans modifier aucune donnee) et
+    renvoie si ca a reussi, plus les 3000 derniers caracteres de la sortie a afficher."""
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-q"], capture_output=True, text=True, timeout=120
     )
@@ -65,6 +80,8 @@ def run_tests_readonly() -> tuple[bool, str]:
 
 
 def run_dvc_add(path: Path) -> tuple[bool, str]:
+    """Declare un nouveau fichier de donnees aupres de DVC (`dvc add`), pour qu'il soit suivi/
+    versionne comme les autres donnees brutes du pipeline."""
     result = subprocess.run(
         [sys.executable, "-m", "dvc", "add", str(path)],
         capture_output=True, text=True, timeout=60, cwd=PROJECT_ROOT,
@@ -73,6 +90,8 @@ def run_dvc_add(path: Path) -> tuple[bool, str]:
 
 
 def run_pipeline() -> tuple[bool, str]:
+    """Relance tout le pipeline (`dvc repro`) depuis le navigateur -- DVC ne rejoue que les
+    etapes impactees par les nouvelles donnees, pas tout depuis zero."""
     result = subprocess.run(
         [sys.executable, "-m", "dvc", "repro"],
         capture_output=True, text=True, timeout=600, cwd=PROJECT_ROOT,
@@ -81,6 +100,8 @@ def run_pipeline() -> tuple[bool, str]:
 
 
 def preview_uploaded_file(uploaded_file) -> None:
+    """Affiche un apercu adapte au type de fichier depose par l'utilisateur (tableau pour un
+    CSV, image, lecteur audio, texte brut...) -- juste pour verifier visuellement avant d'enregistrer."""
     ext = uploaded_file.name.rsplit(".", 1)[-1].lower()
     if ext == "csv":
         df = pd.read_csv(uploaded_file)
@@ -100,6 +121,9 @@ def preview_uploaded_file(uploaded_file) -> None:
 
 
 def main() -> None:
+    """Construit toute la page Streamlit : metriques en haut, tableau des etapes, etat de
+    l'alignement, bouton pour relancer les tests, derive detectee, fiche de donnees, et enfin
+    la zone d'upload de nouvelles donnees avec relance du pipeline."""
     params = load_params()
     reports_dir = params["paths"]["reports_dir"]
 

@@ -224,3 +224,149 @@ stages:
           cache: false
       - reports/results_analysis.json:
           cache: false
+
+  train_optimized:
+    foreach: ${optimized.variants}
+    do:
+      cmd: python -m src.train --model-config configs/models/${item}.yaml
+      deps:
+        - data/processed/train.csv
+        - data/processed/val.csv
+        - data/processed/test.csv
+        - data/processed/normalization_stats.json
+        - configs/models/${item}.yaml
+        - src/train.py
+        - src/data
+        - src/models
+        - src/common
+      params:
+        - configs/params.yaml:
+            - train
+      outs:
+        - models/${item}/model.pt
+        - models/${item}/county_vocab.json
+        - models/${item}/model_config.yaml
+        - reports/plots/${item}_learning_curve.png:
+            cache: false
+      metrics:
+        - reports/train_${item}_seeds.json:
+            cache: false
+
+  evaluate_optimized:
+    foreach: ${optimized.variants}
+    do:
+      cmd: python -m src.evaluate --variant ${item}
+      deps:
+        - models/${item}/model.pt
+        - models/${item}/county_vocab.json
+        - models/${item}/model_config.yaml
+        - data/processed/test.csv
+        - src/evaluate.py
+        - src/data
+        - src/models
+        - src/common
+      outs:
+        - reports/plots/${item}_pred_vs_actual.png:
+            cache: false
+        - reports/plots/${item}_residuals.png:
+            cache: false
+      metrics:
+        - reports/metrics_${item}.json:
+            cache: false
+
+  train_ablation:
+    foreach: ${ablation.variants}
+    do:
+      cmd: python -m src.train --model-config configs/models/${item}.yaml
+      deps:
+        - data/processed/train.csv
+        - data/processed/val.csv
+        - data/processed/test.csv
+        - data/processed/normalization_stats.json
+        - configs/models/${item}.yaml
+        - src/train.py
+        - src/data
+        - src/models
+        - src/common
+      params:
+        - configs/params.yaml:
+            - train
+      outs:
+        - models/${item}/model.pt
+        - models/${item}/county_vocab.json
+        - models/${item}/model_config.yaml
+        - reports/plots/${item}_learning_curve.png:
+            cache: false
+      metrics:
+        - reports/train_${item}_seeds.json:
+            cache: false
+
+  evaluate_ablation:
+    foreach: ${ablation.variants}
+    do:
+      cmd: python -m src.evaluate --variant ${item}
+      deps:
+        - models/${item}/model.pt
+        - models/${item}/county_vocab.json
+        - models/${item}/model_config.yaml
+        - data/processed/test.csv
+        - src/evaluate.py
+        - src/data
+        - src/models
+        - src/common
+      outs:
+        - reports/plots/${item}_pred_vs_actual.png:
+            cache: false
+        - reports/plots/${item}_residuals.png:
+            cache: false
+      metrics:
+        - reports/metrics_${item}.json:
+            cache: false
+
+  ablation_report:
+    cmd: python -m src.ablation_report
+    deps:
+      - src/ablation_report.py
+      - src/common
+      - reports/train_fusion_retenue_seeds.json
+      - reports/train_fusion_simple_seeds.json
+      - reports/train_unimodal_weather_seeds.json
+      - reports/train_unimodal_ndvi_seeds.json
+      - reports/train_unimodal_county_seeds.json
+      - reports/train_fusion_retenue_late_seeds.json
+      - reports/train_fusion_retenue_no_moddrop_seeds.json
+      - reports/train_fusion_retenue_no_countyunk_seeds.json
+    params:
+      - configs/params.yaml:
+          - ablation.variants
+    metrics:
+      - reports/ablation_table.json:
+          cache: false
+
+  evaluate_rigorous:
+    cmd: python -m src.evaluate_rigorous
+    deps:
+      - src/evaluate_rigorous.py
+      - src/evaluation
+      - src/evaluate.py
+      - src/common
+      - models/unimodal_weather/model.pt
+      - models/unimodal_ndvi/model.pt
+      - models/unimodal_county/model.pt
+      - models/fusion_simple/model.pt
+      - models/fusion_retenue/model.pt
+      - reports/train_unimodal_weather_seeds.json
+      - reports/train_unimodal_ndvi_seeds.json
+      - reports/train_unimodal_county_seeds.json
+      - reports/train_fusion_simple_seeds.json
+      - reports/train_fusion_retenue_seeds.json
+      - data/processed/test.csv
+    params:
+      - configs/params.yaml:
+          - train.variants
+    outs:
+      - reports/plots/bootstrap_ci_rmse.png:
+          cache: false
+    metrics:
+      - reports/statistical_analysis.json:
+          cache: false

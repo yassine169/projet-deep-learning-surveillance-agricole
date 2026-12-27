@@ -1,0 +1,214 @@
+{
+  "reference": "data/processed/train.csv",
+  "production_stream": "echantillons reequilibres de data/processed/test.csv avec decalage progressif applique (voir docs/inputs/tache6_enonce.md, adaptation D.2/D.3)",
+  "reference_predictions": {
+    "rmse": 12.8203,
+    "pred_mean": 195.8704,
+    "pred_std": 17.8864
+  },
+  "alert_threshold_ks_pvalue": 0.05,
+  "alert_justification": "Seuil p<0.05 (standard pour un test de Kolmogorov-Smirnov, deja utilise par scripts/detect_drift.py en Tache 3) -- premiere alerte des qu'au moins une variable meteo derive significativement par rapport a la reference (train).",
+  "first_batch_with_alert": 1,
+  "caveat_prediction_drift": "La derive des PREDICTIONS (KS sur les predictions brutes) compare train (comtes connus) a un echantillon de test (comtes tous 'inconnus', split par entite, Tache 3) -- un ecart de distribution des predictions existe donc deja au batch 0 (sans aucun decalage applique), independamment de toute derive reelle. A lire comme un signal complementaire, pas une preuve isolee de derive -- la derive des FEATURES (KS sur avg_temp_nasa/rainfall_mm_nasa ci-dessus) est le signal primaire, non confondu par cet effet architectural.",
+  "batches": [
+    {
+      "batch_idx": 0,
+      "temp_shift_applied": 0.0,
+      "rainfall_mult_applied": 1.0,
+      "numeric_drift": {
+        "avg_temp_nasa": {
+          "ks_statistic": 0.1957,
+          "p_value": 0.4374,
+          "drift_detected": false,
+          "mean_before": 10.2253,
+          "mean_after": 10.599
+        },
+        "rainfall_mm_nasa": {
+          "ks_statistic": 0.1315,
+          "p_value": 0.8716,
+          "drift_detected": false,
+          "mean_before": 817.8087,
+          "mean_after": 782.472
+        }
+      },
+      "any_drift_detected": false,
+      "missing_ndvi_fraction": 0.0,
+      "model_predictions": {
+        "rmse": 16.6869,
+        "pred_mean": 190.5098,
+        "pred_std": 11.7395
+      },
+      "prediction_drift_vs_reference": {
+        "ks_pvalue": 0.0217,
+        "drift_detected": true,
+        "mean_shift": -5.3606
+      }
+    },
+    {
+      "batch_idx": 1,
+      "temp_shift_applied": 0.5,
+      "rainfall_mult_applied": 1.02,
+      "numeric_drift": {
+        "avg_temp_nasa": {
+          "ks_statistic": 0.4457,
+          "p_value": 0.0009,
+          "drift_detected": true,
+          "mean_before": 10.2253,
+          "mean_after": 10.8292
+        },
+        "rainfall_mm_nasa": {
+          "ks_statistic": 0.6685,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 817.8087,
+          "mean_after": 811.1448
+        }
+      },
+      "any_drift_detected": true,
+      "missing_ndvi_fraction": 0.15,
+      "model_predictions": {
+        "rmse": 28.1099,
+        "pred_mean": 184.888,
+        "pred_std": 14.6359
+      },
+      "prediction_drift_vs_reference": {
+        "ks_pvalue": 0.0003,
+        "drift_detected": true,
+        "mean_shift": -10.9824
+      }
+    },
+    {
+      "batch_idx": 2,
+      "temp_shift_applied": 1.0,
+      "rainfall_mult_applied": 1.05,
+      "numeric_drift": {
+        "avg_temp_nasa": {
+          "ks_statistic": 0.3457,
+          "p_value": 0.0199,
+          "drift_detected": true,
+          "mean_before": 10.2253,
+          "mean_after": 11.0438
+        },
+        "rainfall_mm_nasa": {
+          "ks_statistic": 0.6685,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 817.8087,
+          "mean_after": 863.2061
+        }
+      },
+      "any_drift_detected": true,
+      "missing_ndvi_fraction": 0.25,
+      "model_predictions": {
+        "rmse": 32.2437,
+        "pred_mean": 179.9455,
+        "pred_std": 25.9803
+      },
+      "prediction_drift_vs_reference": {
+        "ks_pvalue": 0.0007,
+        "drift_detected": true,
+        "mean_shift": -15.9249
+      }
+    },
+    {
+      "batch_idx": 3,
+      "temp_shift_applied": 1.5,
+      "rainfall_mult_applied": 1.1,
+      "numeric_drift": {
+        "avg_temp_nasa": {
+          "ks_statistic": 0.6957,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 10.2253,
+          "mean_after": 11.5438
+        },
+        "rainfall_mm_nasa": {
+          "ks_statistic": 0.6685,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 817.8087,
+          "mean_after": 904.3111
+        }
+      },
+      "any_drift_detected": true,
+      "missing_ndvi_fraction": 0.4,
+      "model_predictions": {
+        "rmse": 36.6993,
+        "pred_mean": 174.5488,
+        "pred_std": 34.1448
+      },
+      "prediction_drift_vs_reference": {
+        "ks_pvalue": 0.0014,
+        "drift_detected": true,
+        "mean_shift": -21.3216
+      }
+    },
+    {
+      "batch_idx": 4,
+      "temp_shift_applied": 2.5,
+      "rainfall_mult_applied": 1.2,
+      "numeric_drift": {
+        "avg_temp_nasa": {
+          "ks_statistic": 1.0,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 10.2253,
+          "mean_after": 12.6807
+        },
+        "rainfall_mm_nasa": {
+          "ks_statistic": 0.6685,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 817.8087,
+          "mean_after": 1004.3868
+        }
+      },
+      "any_drift_detected": true,
+      "missing_ndvi_fraction": 0.5,
+      "model_predictions": {
+        "rmse": 54.8074,
+        "pred_mean": 176.4719,
+        "pred_std": 48.5346
+      },
+      "prediction_drift_vs_reference": {
+        "ks_pvalue": 0.0,
+        "drift_detected": true,
+        "mean_shift": -19.3985
+      }
+    },
+    {
+      "batch_idx": 5,
+      "temp_shift_applied": 4.0,
+      "rainfall_mult_applied": 1.4,
+      "numeric_drift": {
+        "avg_temp_nasa": {
+          "ks_statistic": 1.0,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 10.2253,
+          "mean_after": 14.3449
+        },
+        "rainfall_mm_nasa": {
+          "ks_statistic": 1.0,
+          "p_value": 0.0,
+          "drift_detected": true,
+          "mean_before": 817.8087,
+          "mean_after": 1093.6058
+        }
+      },
+      "any_drift_detected": true,
+      "missing_ndvi_fraction": 0.75,
+      "model_predictions": {
+        "rmse": 39.3332,
+        "pred_mean": 176.1025,
+        "pred_std": 33.4427
+      },
+      "prediction_drift_vs_reference": {
+        "ks_pvalue": 0.0,
+        "drift_detected": true,
+        "mean_shift": -19.7679
+      }
+    }
+  ],
+  "conclusion": "Alerte declenchee des le batch 1 (sur 6)"
+}

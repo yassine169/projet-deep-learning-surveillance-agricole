@@ -2,7 +2,7 @@
   "variant": "unimodal_weather",
   "n_test": 41,
   "n_params": 609,
-  "test_rmse": 14.472698211669922,
-  "test_r2": 0.49806278944015503,
+  "test_rmse": 14.231775283813477,
+  "test_r2": 0.514634907245636,
   "ablation_modality_masked": {}
 }

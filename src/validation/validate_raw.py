@@ -1,3 +1,11 @@
+"""Etape du pipeline qui verifie que les 3 modalites brutes respectent leur schema.
+
+C'est le "controle qualite" principal : si une donnee est invalide (ex. temperature
+aberrante, code fips de mauvaise longueur), cette etape leve une exception et arrete
+le pipeline, plutot que de laisser des donnees invalides continuer vers les etapes
+suivantes (nettoyage, fusion, entrainement...).
+"""
+
 from __future__ import annotations
 
 import sys
@@ -17,6 +25,9 @@ STAGE = "validate_raw"
 
 
 def _validate_one(df: pd.DataFrame, schema, name: str, logger) -> list[str]:
+    """Valide un seul DataFrame contre son schema. lazy=True fait en sorte que
+    Pandera collecte TOUTES les violations trouvees (pas seulement la premiere),
+    ce qui est plus utile pour comprendre d'un coup tout ce qui ne va pas."""
     try:
         schema.validate(df, lazy=True)
         logger.info("Schema OK : %s (%d lignes).", name, len(df))
@@ -31,12 +42,16 @@ def _validate_one(df: pd.DataFrame, schema, name: str, logger) -> list[str]:
 
 
 def run(config_path: str = "configs/params.yaml") -> None:
+    """Point d'entree de l'etape : valide les 3 modalites brutes et arrete le pipeline
+    (en levant une ValueError) si au moins une violation de schema est trouvee."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
     df_yield = pd.read_csv(params["paths"]["yield_csv"])
     df_weather = pd.read_csv(params["paths"]["weather_csv"])
 
+    # Le chemin du NDVI depend de la derniere execution reelle d'ingest_ndvi (reel
+    # ou simule) -- voir resolve_ndvi_path dans src/common/config.py.
     ndvi_path = resolve_ndvi_path(params)
     df_ndvi = pd.read_csv(ndvi_path)
 
@@ -55,6 +70,8 @@ def run(config_path: str = "configs/params.yaml") -> None:
     )
 
     if all_failures:
+        # On arrete volontairement le pipeline ici : mieux vaut echouer tot et
+        # clairement que de laisser des donnees invalides avancer silencieusement.
         raise ValueError(
             f"Validation des donnees brutes echouee : {len(all_failures)} violation(s) de schema. "
             "Voir reports/validate_raw_stats.json et les logs pour le detail."

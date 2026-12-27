@@ -1,0 +1,376 @@
+{
+  "variant": "fusion_retenue",
+  "modality_shapley_global": {
+    "characteristic_function": {
+      "aucune": -21.5122,
+      "county": -21.5122,
+      "weather": -16.4232,
+      "ndvi": -22.007,
+      "county,weather": -16.4232,
+      "county,ndvi": -22.007,
+      "ndvi,weather": -16.6751,
+      "county,ndvi,weather": -16.6751
+    },
+    "shapley_values": {
+      "county": 0.0,
+      "weather": 5.2105,
+      "ndvi": -0.3734
+    }
+  },
+  "modality_shapley_per_example_sample": [
+    {
+      "example_idx": 3,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 199.2356,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 8.774,
+        "ndvi": 5.7074
+      },
+      "emap_style_interaction_residual": 0.8993,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 25,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 188.5519,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 5.6614,
+        "ndvi": -1.8637
+      },
+      "emap_style_interaction_residual": 0.1459,
+      "interpretation_interaction": "residu proche de zero => proche d'une simple somme de contributions independantes"
+    },
+    {
+      "example_idx": 2,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 188.515,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 5.8849,
+        "ndvi": -2.1241
+      },
+      "emap_style_interaction_residual": 0.5929,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 22,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 180.4791,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": -7.9878,
+        "ndvi": 3.7127
+      },
+      "emap_style_interaction_residual": 0.63,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 15,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 190.9837,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 8.4633,
+        "ndvi": -2.2338
+      },
+      "emap_style_interaction_residual": 0.278,
+      "interpretation_interaction": "residu proche de zero => proche d'une simple somme de contributions independantes"
+    },
+    {
+      "example_idx": 35,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 176.648,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": -7.653,
+        "ndvi": -0.4531
+      },
+      "emap_style_interaction_residual": 1.2994,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 27,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 172.2072,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": -7.8047,
+        "ndvi": -4.7423
+      },
+      "emap_style_interaction_residual": 0.996,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 40,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 192.4281,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 6.0007,
+        "ndvi": 1.6733
+      },
+      "emap_style_interaction_residual": 0.8244,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 8,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 191.0073,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 5.9966,
+        "ndvi": 0.2565
+      },
+      "emap_style_interaction_residual": 0.8162,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    },
+    {
+      "example_idx": 31,
+      "baseline_prediction": 184.7542,
+      "full_prediction": 190.7182,
+      "shapley_contributions": {
+        "county": 0.0,
+        "weather": 10.0032,
+        "ndvi": -4.0392
+      },
+      "emap_style_interaction_residual": 3.3578,
+      "interpretation_interaction": "residu non-nul => le modele exploite une vraie interaction entre modalites (pas une simple somme de contributions independantes), cf. EMAP Hessel & Lee 2020"
+    }
+  ],
+  "gate_values_mean_by_county": {
+    "19021": 0.946,
+    "19035": 0.9899,
+    "19041": 0.8427,
+    "19059": 0.8407,
+    "19063": 0.8252,
+    "19119": 0.8952,
+    "19141": 0.8399,
+    "19143": 0.6325,
+    "19147": 0.7712,
+    "19151": 0.6862,
+    "19167": 0.962,
+    "19033": 0.7614,
+    "19067": 0.9183,
+    "19081": 0.989,
+    "19091": 0.5364,
+    "19189": 0.9351,
+    "19197": 0.8007,
+    "19005": 0.6839,
+    "19019": 0.8318,
+    "19037": 0.8289,
+    "19043": 0.9326,
+    "19055": 0.9677,
+    "19065": 0.9224,
+    "19191": 0.8307,
+    "19009": 0.9532,
+    "19047": 0.8448,
+    "19077": 0.7089,
+    "19085": 0.6756,
+    "19093": 0.8409,
+    "19161": 0.664,
+    "19165": 0.9358,
+    "19193": 0.6494,
+    "19015": 0.9383,
+    "19049": 0.7429,
+    "19075": 0.7559,
+    "19079": 0.9727,
+    "19127": 0.7996,
+    "19153": 0.7684,
+    "19157": 0.9009,
+    "19171": 0.8072,
+    "19187": 0.6764,
+    "19011": 0.7287,
+    "19031": 0.8726,
+    "19097": 0.8446,
+    "19103": 0.8735,
+    "19105": 0.9528,
+    "19113": 0.925,
+    "19139": 0.8739,
+    "19001": 0.5801,
+    "19003": 0.9047,
+    "19137": 0.8522,
+    "19145": 0.5104,
+    "19173": 0.7705,
+    "19007": 0.9393,
+    "19053": 0.8649,
+    "19121": 0.8728,
+    "19125": 0.7517,
+    "19159": 0.9833,
+    "19181": 0.806,
+    "19185": 0.9034,
+    "19051": 0.8748,
+    "19057": 0.7078,
+    "19087": 0.8737,
+    "19101": 0.8714,
+    "19111": 0.7231,
+    "19115": 0.9541,
+    "19123": 0.7265,
+    "19177": 0.9586,
+    "19183": 0.9733
+  },
+  "gate_values_note": "Calcule sur le TRAIN (pas le test) : le split par entite (Tache 3) fait que 100% des comtes de test sont 'inconnus' par construction (jamais vus a l'entrainement), donc la porte GMU par comte reel n'est observable que sur le train -- analyse descriptive de ce que le modele a appris, pas une evaluation.",
+  "permutation_importance_within_modality": {
+    "weather": {
+      "base_rmse": 16.6751,
+      "rmse_degradation_per_feature": {
+        "avg_temp_nasa": 6.6682,
+        "rainfall_mm_nasa": 2.0383
+      }
+    },
+    "ndvi": {
+      "base_rmse": 16.6751,
+      "rmse_degradation_per_feature": {
+        "ndvi_04": -0.1306,
+        "ndvi_05": 0.1251,
+        "ndvi_06": -0.1067,
+        "ndvi_07": -0.963,
+        "ndvi_08": 0.5038,
+        "ndvi_09": -0.1513,
+        "ndvi_10": -0.1712
+      }
+    }
+  },
+  "fidelity_test": {
+    "removal_order_by_importance": [
+      "weather",
+      "ndvi",
+      "county"
+    ],
+    "rmse_after_each_removal_importance_order": [
+      22.007,
+      21.5122,
+      21.5122
+    ],
+    "rmse_after_each_removal_mean_over_all_orders": [
+      18.3684,
+      19.9808,
+      21.5122
+    ],
+    "area_under_curve_importance_order": 43.2718,
+    "area_under_curve_mean_random": 39.9211,
+    "interpretation": "l'ordre par importance degrade la RMSE plus vite (aire sous la courbe plus grande) que la moyenne des ordres aleatoires => l'explication Shapley est fidele"
+  },
+  "sanity_check_randomized_weights": {
+    "shapley_values_trained_model": {
+      "county": 0.0,
+      "weather": 5.2105,
+      "ndvi": -0.3734
+    },
+    "shapley_values_random_weights": {
+      "county": 0.0,
+      "weather": 0.0074,
+      "ndvi": 0.0
+    },
+    "max_abs_difference": 5.2031,
+    "verdict": "PASS -- les valeurs de Shapley du modele entraine different nettement de celles d'un modele aux poids aleatoires : l'explication reflete bien quelque chose d'appris"
+  },
+  "gallery_best_worst_predictions": {
+    "best_predicted": [
+      {
+        "example_idx": 35,
+        "y_true": 176.3,
+        "y_pred": 176.65,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": -7.653,
+          "ndvi": -0.4531
+        }
+      },
+      {
+        "example_idx": 3,
+        "y_true": 200.1,
+        "y_pred": 199.24,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": 8.774,
+          "ndvi": 5.7074
+        }
+      },
+      {
+        "example_idx": 16,
+        "y_true": 178.4,
+        "y_pred": 179.33,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": -8.3878,
+          "ndvi": 2.9603
+        }
+      },
+      {
+        "example_idx": 20,
+        "y_true": 200.2,
+        "y_pred": 199.13,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": 5.9238,
+          "ndvi": 8.4477
+        }
+      },
+      {
+        "example_idx": 23,
+        "y_true": 196.1,
+        "y_pred": 194.95,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": 6.1051,
+          "ndvi": 4.0952
+        }
+      }
+    ],
+    "worst_predicted": [
+      {
+        "example_idx": 10,
+        "y_true": 150.6,
+        "y_pred": 175.21,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": -8.1865,
+          "ndvi": -1.362
+        }
+      },
+      {
+        "example_idx": 11,
+        "y_true": 219.7,
+        "y_pred": 193.93,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": 5.9965,
+          "ndvi": 3.1832
+        }
+      },
+      {
+        "example_idx": 13,
+        "y_true": 153.8,
+        "y_pred": 181.16,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": -8.0886,
+          "ndvi": 4.4921
+        }
+      },
+      {
+        "example_idx": 12,
+        "y_true": 220.5,
+        "y_pred": 191.07,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": 8.3262,
+          "ndvi": -2.0119
+        }
+      },
+      {
+        "example_idx": 24,
+        "y_true": 151.1,
+        "y_pred": 184.22,
+        "shapley_contributions": {
+          "county": 0.0,
+          "weather": -7.8377,
+          "ndvi": 7.2994
+        }
+      }
+    ]
+  },
+  "note_methode": "Nos 3 modalites sont toutes tabulaires (comte categoriel, meteo et NDVI continus) -- pas d'image/texte/audio dans ce projet, donc Grad-CAM/Integrated Gradients sur embeddings de texte ne s'appliquent pas. SHAP (librairie) a ete delibrement evite pour ne pas repeter le conflit de DLL Windows pyarrow/PyTorch deja rencontre avec mlflow complet (voir docs/rapport/rapport_tache4.md 5.3) -- l'importance par permutation (une des deux methodes explicitement suggerees par l'enonce pour le tabulaire) est utilisee a la place, et les valeurs de Shapley au niveau modalite sont calculees exactement a la main (pas besoin de la librairie SHAP pour 3 modalites, 8 combinaisons)."
+}

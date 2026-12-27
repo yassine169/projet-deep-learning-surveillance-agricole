@@ -1,3 +1,12 @@
+"""Bonus Tache 3 : detecte une derive ("drift") entre deux versions d'un meme jeu de donnees.
+
+Compare un jeu "avant" et un jeu "apres" (ex. l'ancien train vs le nouveau, ou deux
+commits Git differents) : pour les colonnes numeriques, un test statistique de
+Kolmogorov-Smirnov (KS) verifie si leur distribution a change ; pour les colonnes
+categorielles (ex. fips), on regarde si les proportions de chaque categorie ont trop
+bouge. Le resultat est ecrit dans reports/drift_report.json.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -10,21 +19,29 @@ from pathlib import Path
 import pandas as pd
 from scipy.stats import ks_2samp
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # pour pouvoir importer "src.*" depuis scripts/
 
 from src.common.config import load_params
 
+# Colonnes a surveiller pour la derive (toutes les variables continues du dataset fusionne)
 NUMERIC_COLUMNS_OF_INTEREST = [
     "yield_bu_ac", "avg_temp_nasa", "rainfall_mm_nasa",
     "ndvi_04", "ndvi_05", "ndvi_06", "ndvi_07", "ndvi_08", "ndvi_09", "ndvi_10",
 ]
 CATEGORICAL_COLUMNS_OF_INTEREST = ["fips"]
 
+# Seuils de decision : en dessous de cette p-value (numerique) ou au-dessus de cet ecart
+# de proportion (categoriel), on considere qu'il y a une vraie derive, pas juste du bruit
 KS_PVALUE_THRESHOLD = 0.05
 PROPORTION_DRIFT_THRESHOLD = 0.05
 
 
 def load_dataset(ref: str) -> pd.DataFrame:
+    """Charge un CSV soit depuis un chemin normal, soit depuis un ancien commit Git.
+
+    La syntaxe "git:<rev>:<chemin>" permet par exemple de comparer les donnees
+    actuelles a celles d'un commit precedent, sans avoir a faire un checkout manuel.
+    """
     if ref.startswith("git:"):
         _, rev, path = ref.split(":", 2)
         content = subprocess.run(
@@ -35,6 +52,13 @@ def load_dataset(ref: str) -> pd.DataFrame:
 
 
 def compare_numeric(before: pd.DataFrame, after: pd.DataFrame, columns: list[str]) -> dict:
+    """Pour chaque colonne numerique, teste si sa distribution a change entre les deux jeux.
+
+    Le test de Kolmogorov-Smirnov (ks_2samp) compare deux echantillons sans supposer de
+    forme particuliere (pas besoin que la distribution soit une gaussienne par exemple).
+    Une p-value faible = il est peu probable que les deux echantillons viennent de la
+    meme distribution => derive detectee.
+    """
     results = {}
     for col in columns:
         if col not in before.columns or col not in after.columns:
@@ -51,6 +75,8 @@ def compare_numeric(before: pd.DataFrame, after: pd.DataFrame, columns: list[str
 
 
 def compare_categorical(before: pd.DataFrame, after: pd.DataFrame, columns: list[str]) -> dict:
+    """Pour chaque colonne categorielle, compare la proportion de chaque categorie
+    entre les deux jeux (ex. un comte qui passerait de 1% a 10% des lignes serait suspect)."""
     results = {}
     for col in columns:
         if col not in before.columns or col not in after.columns:
@@ -73,6 +99,8 @@ def compare_categorical(before: pd.DataFrame, after: pd.DataFrame, columns: list
 
 
 def main() -> int:
+    """Charge les deux jeux de donnees a comparer, lance les deux tests de derive
+    (numerique + categoriel), affiche un resume et ecrit reports/drift_report.json."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--before", required=True, help="CSV ou 'git:<rev>:<chemin>'")
     parser.add_argument("--after", required=True, help="CSV ou 'git:<rev>:<chemin>'")

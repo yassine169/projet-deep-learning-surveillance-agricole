@@ -1,3 +1,12 @@
+"""Collecte du NDVI (indice de vegetation satellite) par comte, mois et annee.
+
+Deux modes comme pour le rendement :
+- "real" : vraie collecte via Google Earth Engine (images Sentinel-2), moyenne par
+  comte et masquee aux seules parcelles de mais (via la couche CDL "Cropland Data
+  Layer").
+- sinon : NDVI simule (bruit aleatoire), utile sans compte Earth Engine.
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -18,10 +27,13 @@ STAGE = "ingest_ndvi"
 
 
 def _month_col(month: int) -> str:
+    """Nom de colonne pour le NDVI d'un mois donne (ex. 4 -> "ndvi_04")."""
     return f"ndvi_{month:02d}"
 
 
 def _stable_seed(base_seed: int, fips: str, year: int, month: int) -> int:
+    """Meme principe que pour le rendement simule : transforme (graine, comte, annee,
+    mois) en un entier deterministe, pour que le NDVI simule soit reproductible."""
     key = f"{base_seed}:{fips}:{year}:{month}".encode()
     return int(hashlib.sha256(key).hexdigest()[:8], 16)
 
@@ -51,6 +63,7 @@ def resolve_target_fips(params: dict, logger) -> list[str]:
 
 
 def simulate_ndvi(params: dict, logger, target_fips: list[str] | None = None) -> pd.DataFrame:
+    """Genere un NDVI fictif (bruit aleatoire borne) pour chaque comte/annee/mois demande."""
     logger.warning(
         "NDVI SIMULE (bruit aleatoire, pas une vraie mesure Sentinel-2) - "
         "voir configs/params.yaml: ndvi.source pour activer la collecte reelle "
@@ -74,6 +87,8 @@ def simulate_ndvi(params: dict, logger, target_fips: list[str] | None = None) ->
 
 
 def _init_earth_engine(params: dict, logger):
+    """Connecte la librairie Earth Engine avec un compte de service (pas un compte
+    personnel) : les identifiants viennent du fichier .env, jamais ecrits dans le code."""
     import ee
 
     key_file = os.environ.get("GEE_SERVICE_ACCOUNT_KEY_FILE")
@@ -95,17 +110,22 @@ def _init_earth_engine(params: dict, logger):
 
 
 def collect_real_ndvi(params: dict, logger) -> pd.DataFrame:
+    """Calcule le vrai NDVI mensuel par comte, cote serveur Earth Engine (pas en
+    telechargeant les images -- trop lourd), pour toutes les annees configurees."""
     ee = _init_earth_engine(params, logger)
     cfg = params["ndvi"]["real"]
     region = params["region"]
     months = params["ndvi"]["months"]
 
+    # Contours geographiques de tous les comtes de l'Etat concerne (ex. Iowa).
     counties = ee.FeatureCollection(region["counties_collection"]).filter(
         ee.Filter.eq("STATEFP", region["state_fips"])
     )
     cloud_classes = cfg["scl_cloud_classes"]
 
     def mask_clouds(img):
+        """Retire les pixels marques comme nuages/ombres dans la bande qualite SCL
+        de Sentinel-2, pour ne pas fausser le NDVI avec des pixels non fiables."""
         scl = img.select("SCL")
         ok = scl.neq(cloud_classes[0])
         for cls in cloud_classes[1:]:
@@ -113,10 +133,14 @@ def collect_real_ndvi(params: dict, logger) -> pd.DataFrame:
         return img.updateMask(ok)
 
     def monthly_ndvi(year: int):
+        """Pour une annee donnee : construit une image combinant le NDVI de chaque
+        mois, masquee aux seules parcelles classees "mais" par la couche CDL."""
         corn = ee.Image(cfg["cdl_collection_template"].format(year=year)).select("cropland").eq(cfg["corn_cdl_code"])
         bands = []
         for month in months:
             start = ee.Date.fromYMD(year, month, 1)
+            # Composite median de toutes les images Sentinel-2 du mois (reduit le
+            # bruit et comble les trous laisses par le masquage des nuages).
             comp = (
                 ee.ImageCollection(cfg["s2_collection"])
                 .filterDate(start, start.advance(1, "month"))
@@ -124,11 +148,18 @@ def collect_real_ndvi(params: dict, logger) -> pd.DataFrame:
                 .map(mask_clouds)
                 .median()
             )
+            # NDVI = (proche infrarouge - rouge) / (proche infrarouge + rouge),
+            # ici calcule via normalizedDifference sur les bandes B8 (NIR) et B4 (rouge).
             bands.append(comp.normalizedDifference(["B8", "B4"]).rename(_month_col(month)))
         return ee.Image.cat(bands).updateMask(corn)
 
     all_records = []
     for year in get_years(params):
+        # reduceRegions calcule la moyenne du NDVI dans chaque comte, directement
+        # sur les serveurs Google (on ne telecharge jamais les images brutes).
+        # Le parametre "scale" (resolution en metres) doit etre precise explicitement :
+        # sans lui, Earth Engine peut choisir une echelle incoherente quand on melange
+        # des bandes Sentinel-2 (10m) avec un masque CDL (30m) -- voir docs/DATA_CARD.md.
         fc = monthly_ndvi(year).reduceRegions(
             collection=counties,
             reducer=ee.Reducer.mean(),
@@ -148,6 +179,8 @@ def collect_real_ndvi(params: dict, logger) -> pd.DataFrame:
 
 
 def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
+    """Point d'entree de l'etape : collecte le NDVI (reel ou simule), le sauvegarde
+    en CSV, et ecrit un rapport de statistiques."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
 
@@ -159,6 +192,8 @@ def run(config_path: str = "configs/params.yaml") -> pd.DataFrame:
                 raise RuntimeError("Collecte Earth Engine vide.")
             out_path = Path(params["paths"]["ndvi_real_csv"])
         except Exception as exc:
+            # Meme logique de repli que pour le rendement : une collecte reelle en
+            # echec ne doit jamais bloquer tout le pipeline.
             logger.error(
                 "Collecte NDVI reelle impossible (%s) - bascule sur le mode simule pour ne pas bloquer le pipeline.",
                 exc,

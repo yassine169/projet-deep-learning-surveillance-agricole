@@ -1,0 +1,13 @@
+name: unimodal_weather_optimized
+modalities:
+- weather
+encoders:
+  weather:
+    hidden_dim: 32
+fusion:
+  name: concat
+modality_dropout: 0.0
+lr_encoders: 0.0014048775481620133
+lr_fusion: 0.04634944803995293
+weight_decay: 1.3134487079938721e-05
+batch_size: 16

@@ -1,0 +1,35 @@
+# Image de service (Tache 6, Partie C) -- distincte du Dockerfile racine (pipeline DVC/CI).
+# Multi-etapes : l'etape builder installe les dependances dans un venv isole, l'image finale
+# ne copie que ce venv + le code source, sans toolchain de build ni cache pip.
+
+FROM python:3.10-slim AS builder
+
+WORKDIR /build
+
+COPY requirements.txt .
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
+
+FROM python:3.10-slim AS runtime
+
+RUN groupadd --system app && useradd --system --gid app --create-home app
+
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    MLFLOW_DISABLE_AGENT_HINT=1
+
+WORKDIR /app
+COPY src ./src
+COPY configs ./configs
+COPY app ./app
+
+RUN mkdir -p /app/.mlflow_artifact_cache && chown -R app:app /app
+
+USER app
+
+EXPOSE 8000
+
+CMD ["uvicorn", "src.serving.api:app", "--host", "0.0.0.0", "--port", "8000"]

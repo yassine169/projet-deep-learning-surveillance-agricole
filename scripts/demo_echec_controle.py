@@ -1,3 +1,12 @@
+"""Demo de la Tache 3 : montre qu'un controle qualite ARRETE vraiment le pipeline.
+
+On prend une COPIE en memoire des vraies donnees meteo, on y injecte volontairement un
+defaut (valeur manquante ou temperature aberrante), puis on relance la validation
+Pandera dessus. Le but est de prouver que la validation detecte bien le probleme et
+bloque, au lieu de laisser passer des donnees invalides. Le fichier reel sur le disque
+n'est JAMAIS modifie (on travaille sur df.copy()).
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -7,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 from pandera.errors import SchemaErrors
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # pour pouvoir importer "src.*" depuis scripts/
 
 from src.common.config import load_params
 from src.validation.schemas import build_weather_schema
@@ -16,20 +25,24 @@ BANNER = "=" * 72
 
 
 def inject_missing_value(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
+    """Renvoie une COPIE du DataFrame avec une valeur manquante ajoutee artificiellement."""
+    df = df.copy()  # .copy() est essentiel : on ne touche jamais au DataFrame original
     df.loc[0, "avg_temp_nasa"] = None
     print(f"[INJECTION] Valeur manquante placee dans avg_temp_nasa, ligne 0 (annee {df.loc[0, 'year']}).")
     return df
 
 
 def inject_aberrant_value(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
+    """Renvoie une COPIE du DataFrame avec une temperature absurde (999°C) ajoutee."""
+    df = df.copy()  # .copy() est essentiel : on ne touche jamais au DataFrame original
     df.loc[0, "avg_temp_nasa"] = 999.0
     print(f"[INJECTION] Temperature aberrante (999 C) placee ligne 0 (annee {df.loc[0, 'year']}).")
     return df
 
 
 def main() -> int:
+    """Charge les vraies donnees meteo, injecte un defaut sur une copie, et verifie
+    que la validation Pandera le rejette bien (le pipeline "s'arrete comme prevu")."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--defaut", choices=["manquant", "aberrant"], default="manquant",
@@ -50,7 +63,7 @@ def main() -> int:
     print("\nRelance de la validation Pandera (src.validation.schemas.build_weather_schema) sur la copie corrompue...\n")
     schema = build_weather_schema(params)
     try:
-        schema.validate(df_corrupted, lazy=True)
+        schema.validate(df_corrupted, lazy=True)  # lazy=True : collecte TOUTES les erreurs d'un coup
     except SchemaErrors as exc:
         print(BANNER)
         print("RESULTAT : le pipeline s'ARRETE comme prevu (controle qualite declenche).")

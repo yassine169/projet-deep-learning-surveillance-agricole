@@ -1,0 +1,20 @@
+{
+  "variant": "unimodal_weather",
+  "n_trials": 15,
+  "n_pruned": 5,
+  "best_value_val_rmse": 16.774826049804688,
+  "best_params": {
+    "repr_dim": 32,
+    "lr_encoders": 0.0014048775481620133,
+    "lr_fusion": 0.04634944803995293,
+    "weight_decay": 1.3134487079938721e-05,
+    "batch_size": 16
+  },
+  "param_importances": {
+    "lr_fusion": 0.4413810690146042,
+    "lr_encoders": 0.34277468053994864,
+    "weight_decay": 0.21168816423279554,
+    "batch_size": 0.002162100450769441,
+    "repr_dim": 0.001993985761882123
+  }
+}

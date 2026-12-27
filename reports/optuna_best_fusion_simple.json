@@ -1,0 +1,24 @@
+{
+  "variant": "fusion_simple",
+  "n_trials": 15,
+  "n_pruned": 4,
+  "best_value_val_rmse": 16.480125427246094,
+  "best_params": {
+    "repr_dim": 16,
+    "lr_encoders": 0.008267030067391714,
+    "lr_fusion": 0.047668255739283454,
+    "weight_decay": 5.446428006687811e-06,
+    "batch_size": 32,
+    "modality_dropout": 0.12339204028363013,
+    "county_unk_dropout": 0.3194850405687489
+  },
+  "param_importances": {
+    "weight_decay": 0.7227109647122212,
+    "lr_fusion": 0.13092520493179097,
+    "county_unk_dropout": 0.11728083923316754,
+    "batch_size": 0.012997450636407096,
+    "lr_encoders": 0.011647151181723478,
+    "modality_dropout": 0.002317884521372782,
+    "repr_dim": 0.0021205047833168233
+  }
+}

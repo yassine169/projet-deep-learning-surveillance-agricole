@@ -114,7 +114,10 @@ logging:
   format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 
 train:
-  seeds: [42, 123, 2024]
+  # 5 graines (recommandation explicite de l'enonce Tache 5, Partie A.1) -- 3 utilisees en
+  # Tache 4, portees a 5 ici pour renforcer la puissance des tests statistiques (bootstrap,
+  # Wilcoxon par graine).
+  seeds: [42, 123, 2024, 7, 2025]
   epochs: 300
   patience: 30
   batch_size: 32
@@ -128,3 +131,29 @@ train:
     - unimodal_county
     - fusion_simple
     - fusion_retenue
+
+optimize:
+  # Budget fixe declare a l'avance (Tache 5, Partie B.2) -- MEME budget pour les baselines et
+  # la fusion retenue (equite, B.3). Epochs/patience reduits par rapport a l'entrainement final
+  # (300/30) pour que le budget total (n_trials * variantes) reste raisonnable sur CPU.
+  n_trials: 15
+  epochs: 80
+  patience: 12
+  seed: 42
+
+optimized:
+  # Reentrainement complet (5 graines, budget final 300/30) de la meilleure config trouvee par
+  # Optuna pour fusion_retenue (Tache 5, Partie B) -- permet de comparer un vrai RMSE test
+  # (pas seulement le val_rmse d'un seul essai Optuna) au modele par defaut.
+  variants:
+    - fusion_retenue_optimized
+
+ablation:
+  # Variantes de fusion_retenue utilisees UNIQUEMENT pour l'etude d'ablation de la Tache 5,
+  # Partie C -- un seul composant change a la fois par rapport a fusion_retenue. Entrainees
+  # avec le meme script src/train.py (aucun code specifique), mais hors du tableau comparatif
+  # principal de la Tache 4 (reports/results_table.csv), qui reste inchange.
+  variants:
+    - fusion_retenue_late
+    - fusion_retenue_no_moddrop
+    - fusion_retenue_no_countyunk

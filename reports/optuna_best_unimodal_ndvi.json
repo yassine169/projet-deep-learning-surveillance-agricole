@@ -1,0 +1,20 @@
+{
+  "variant": "unimodal_ndvi",
+  "n_trials": 15,
+  "n_pruned": 3,
+  "best_value_val_rmse": 19.559032440185547,
+  "best_params": {
+    "repr_dim": 32,
+    "lr_encoders": 0.003921475711516499,
+    "lr_fusion": 0.04930442506795281,
+    "weight_decay": 1.6276439797436014e-06,
+    "batch_size": 16
+  },
+  "param_importances": {
+    "lr_fusion": 0.5973044046520609,
+    "weight_decay": 0.28607522728172896,
+    "lr_encoders": 0.09880587244822531,
+    "batch_size": 0.010129147510869383,
+    "repr_dim": 0.007685348107115282
+  }
+}

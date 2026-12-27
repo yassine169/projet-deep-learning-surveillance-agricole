@@ -1,3 +1,11 @@
+"""Script d'analyse (Tache 4, Partie E) : rassemble les resultats de toutes les
+variantes de modeles deja entrainees/evaluees (reports/train_*_seeds.json et
+reports/metrics_*.json) en un tableau comparatif unique et une analyse textuelle
+(gain de la fusion vs unimodal, fusion retenue vs fusion simple, sur-apprentissage).
+
+Usage : python -m src.analyze_results
+"""
+
 from __future__ import annotations
 
 import json
@@ -17,6 +25,8 @@ from src.common.logging_utils import get_logger
 
 STAGE = "analyze_results"
 
+# Juste pour un affichage plus lisible dans le tableau final (quelles modalites
+# chaque variante de modele utilise reellement).
 MODALITY_LABELS = {
     "unimodal_weather": "meteo",
     "unimodal_ndvi": "ndvi",
@@ -27,12 +37,18 @@ MODALITY_LABELS = {
 
 
 def load_variant_data(reports_dir: Path, variant: str) -> tuple[dict, dict]:
+    """Recharge, pour une variante donnee, le resume multi-graines (train_*_seeds.json)
+    et les metriques de test (metrics_*.json) ecrits par src/train.py et src/evaluate.py."""
     train_summary = json.loads((reports_dir / f"train_{variant}_seeds.json").read_text(encoding="utf-8"))
     metrics = json.loads((reports_dir / f"metrics_{variant}.json").read_text(encoding="utf-8"))
     return train_summary, metrics
 
 
 def detect_overfitting(history: list[dict], tail_fraction: float = 0.3) -> dict:
+    """Heuristique simple de detection de sur-apprentissage : on regarde la fin de
+    l'entrainement (derniers `tail_fraction` des epoques) -- si la perte d'entrainement
+    continue de baisser alors que le RMSE de validation remonte, c'est le signe que le
+    modele "apprend par coeur" le train plutot que de generaliser."""
     if len(history) < 10:
         return {"overfitting_suspected": False, "reason": "trop peu d'epoques pour conclure"}
     tail_n = max(3, int(len(history) * tail_fraction))
@@ -53,6 +69,9 @@ def detect_overfitting(history: list[dict], tail_fraction: float = 0.3) -> dict:
 
 
 def run(config_path: str = "configs/params.yaml") -> None:
+    """Point d'entree de l'etape DVC `analyze_results` : construit le tableau
+    comparatif reports/results_table.csv, l'analyse reports/results_analysis.json,
+    et la figure de comparaison des RMSE entre variantes."""
     params = load_params(config_path)
     logger = get_logger(STAGE, params)
     reports_dir = Path(params["paths"]["reports_dir"])
@@ -83,12 +102,17 @@ def run(config_path: str = "configs/params.yaml") -> None:
     results_df.to_csv(reports_dir / "results_table.csv", index=False)
     logger.info("Tableau comparatif ecrit : %s", reports_dir / "results_table.csv")
 
+    # On compare la fusion retenue au MEILLEUR modele unimodal (pas a n'importe
+    # lequel) : c'est la comparaison la plus exigeante, donc la plus convaincante.
     unimodal_rows = results_df[results_df["Modele"].str.startswith("unimodal")]
     best_unimodal = unimodal_rows.loc[unimodal_rows["RMSE_test_mean"].idxmin()]
     fusion_simple = results_df[results_df["Modele"] == "fusion_simple"].iloc[0]
     fusion_retenue = results_df[results_df["Modele"] == "fusion_retenue"].iloc[0]
 
     def _delta_summary(a: pd.Series, b: pd.Series, name_a: str, name_b: str) -> dict:
+        """Compare deux modeles (a vs b) sur leur RMSE moyen, et dit si l'ecart
+        observe est plus grand que la variabilite naturelle entre graines (sinon,
+        l'ecart n'est pas forcement significatif)."""
         delta = round(float(a["RMSE_test_mean"] - b["RMSE_test_mean"]), 4)
         combined_std = round(float(a["RMSE_test_std"] + b["RMSE_test_std"]), 4)
         return {
@@ -118,6 +142,8 @@ def run(config_path: str = "configs/params.yaml") -> None:
     )
     logger.info("Analyse ecrite : %s", reports_dir / "results_analysis.json")
 
+    # Graphique final : un barre par variante, avec la barre d'erreur = ecart-type
+    # entre graines (permet de voir d'un coup d'oeil si les differences sont nettes).
     plots_dir = reports_dir / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(7, 4))

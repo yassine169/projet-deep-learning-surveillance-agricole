@@ -1,6 +1,6 @@
 Modele,Modalites,RMSE_test_mean,RMSE_test_std,R2_test_mean,R2_test_std,Nb_parametres,Temps_epoque_s
-unimodal_weather,meteo,14.37,0.086,0.505,0.006,609,0.0909
-unimodal_ndvi,ndvi,25.076,0.627,-0.508,0.075,417,0.0983
-unimodal_county,comte,20.486,0.006,-0.006,0.001,721,0.0288
-fusion_simple,comte+meteo+ndvi,15.943,1.395,0.386,0.103,1681,0.2918
-fusion_retenue,comte+meteo+ndvi,16.48,0.109,0.349,0.009,3313,0.764
+unimodal_weather,meteo,14.362,0.1,0.506,0.007,609,0.3537
+unimodal_ndvi,ndvi,25.343,0.589,-0.54,0.07,417,0.3596
+unimodal_county,comte,20.485,0.005,-0.006,0.0,721,0.1015
+fusion_simple,comte+meteo+ndvi,16.042,1.095,0.38,0.081,1681,0.6758
+fusion_retenue,comte+meteo+ndvi,16.358,0.36,0.358,0.028,3313,0.6339

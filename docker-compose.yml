@@ -1,0 +1,73 @@
+services:
+  # NOTE : mlflow.db enregistre les chemins d'artefacts en ABSOLU, au format de la machine
+  # qui a entraine les modeles (ex. file:///C:/Users/.../mlruns/...) -- inutilisable depuis
+  # un conteneur Linux. `make docker-prepare-db` (= scripts/prepare_docker_mlflow_db.py)
+  # genere docker/mlflow/mlflow_docker.db, une copie dont les chemins pointent vers le point
+  # de montage du conteneur (/mlflow/mlruns), sans toucher au mlflow.db utilise par le host.
+  mlflow-ui:
+    build:
+      context: ./docker/mlflow
+    volumes:
+      - ./docker/mlflow/mlflow_docker.db:/mlflow/mlflow.db
+      - ./mlruns:/mlflow/mlruns
+    command: >
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/mlruns
+    ports:
+      - "5000:5000"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      MLFLOW_TRACKING_URI: "sqlite:////mlflow/mlflow.db"
+      MODEL_NAME: "fusion_retenue_optimized"
+    volumes:
+      - ./docker/mlflow/mlflow_docker.db:/mlflow/mlflow.db:ro
+      # Pas de :ro ici : mlflow.pytorch.load_model("models:/...") ecrit un petit fichier de
+      # bookkeeping (registered_model_meta) a cote du modele telecharge lors de la premiere
+      # resolution par alias.
+      - ./mlruns:/mlflow/mlruns
+      - ./data/processed:/app/data/processed:ro
+    ports:
+      - "8010:8000"
+    depends_on:
+      - mlflow-ui
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    command: ["streamlit", "run", "app/demo_predict.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    environment:
+      API_URL: "http://api:8000"
+    ports:
+      - "8511:8501"
+    depends_on:
+      - api
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9091:9090"
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3002:3000"
+    depends_on:
+      - prometheus

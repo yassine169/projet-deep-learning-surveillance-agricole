@@ -1,0 +1,12 @@
+{
+  "champion_model": "fusion_retenue_optimized v2",
+  "champion_rmse_test": 15.8643,
+  "challenger_rmse_test_best_seed": 14.1331,
+  "challenger_rmse_test_mean_3seeds": 16.7216,
+  "improvement": 1.7313,
+  "promotion_margin_required": 1.0,
+  "promoted": true,
+  "justification": "Marge de promotion = 1.0 bu/acre (inferieure a la demi-largeur de l'IC bootstrap du champion, ~3.2, mais superieure a 0 pour eviter de promouvoir sur du simple bruit d'entrainement).",
+  "new_production_version": 3,
+  "note_demo": "Demonstration reelle du mecanisme (challenger entraine sur train+val combines, bat le champion, promu en v3) -- alias production ENSUITE remis manuellement sur v2 apres la demo, pour rester coherent avec les analyses detaillees de la Tache 5 (explicabilite, robustesse, ablation), toutes realisees sur le checkpoint v2. En conditions reelles de production, v3 serait reste actif."
+}

@@ -1,3 +1,10 @@
+"""Script officiel qui convertit un rapport Markdown (docs/rapport/*.md) en PDF.
+
+Chaine utilisee : Markdown -> HTML (librairie "markdown") -> PDF (librairie "xhtml2pdf").
+On ajoute juste une feuille de style CSS et un pied de page avec numero de page.
+Usage : python -m scripts.build_report_pdf --source rapport.md --label "Tache 3"
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -9,6 +16,7 @@ from xhtml2pdf import pisa
 
 REPORT_DIR = Path("docs/rapport")
 
+# Style visuel du PDF final (mise en page A4, couleurs des titres/tableaux, pied de page...)
 CSS = """
 @page {
     size: A4;
@@ -36,6 +44,7 @@ hr { border: none; border-top: 0.5pt solid #ccc; margin: 14pt 0; }
 """
 
 def footer_html(label: str) -> str:
+    """Construit le petit bloc HTML du pied de page (numero de page + nom du projet)."""
     return f"""
 <div id="footer_content" style="text-align:center;font-size:8pt;color:#777;">
 Page <pdf:pagenumber> / <pdf:pagecount> — Projet 7, Surveillance agricole par télédétection — {label}
@@ -44,11 +53,16 @@ Page <pdf:pagenumber> / <pdf:pagecount> — Projet 7, Surveillance agricole par 
 
 
 def fix_image_paths(html: str, base_dir: Path) -> str:
+    """Remplace les chemins d'images relatifs (ex. "figures/x.png") par des chemins absolus.
+
+    xhtml2pdf a besoin d'un chemin absolu (ou d'une URL) pour retrouver une image sur le
+    disque ; sans ca, les images du rapport Markdown n'apparaitraient pas dans le PDF.
+    """
 
     def _replace(match: re.Match) -> str:
         src = match.group(1)
         if src.startswith(("http://", "https://", "file://")):
-            return match.group(0)
+            return match.group(0)  # deja une URL/chemin absolu, rien a faire
         abs_path = (base_dir / src).resolve()
         return match.group(0).replace(src, abs_path.as_uri())
 
@@ -56,6 +70,8 @@ def fix_image_paths(html: str, base_dir: Path) -> str:
 
 
 def main() -> None:
+    """Lit le fichier Markdown indique, le convertit en PDF avec le style et le pied de page,
+    et l'enregistre a cote du fichier source (meme nom, extension .pdf)."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", default="rapport.md", help="Fichier markdown dans docs/rapport/")
     parser.add_argument("--label", default="Tache 3", help="Libelle affiche en pied de page")
@@ -65,6 +81,7 @@ def main() -> None:
     pdf_path = md_path.with_suffix(".pdf")
 
     md_text = md_path.read_text(encoding="utf-8")
+    # "tables"/"fenced_code" = support des tableaux et blocs de code Markdown ; "toc" = table des matieres
     body_html = markdown.markdown(md_text, extensions=["tables", "fenced_code", "toc"])
     body_html = fix_image_paths(body_html, REPORT_DIR)
 
@@ -75,7 +92,7 @@ def main() -> None:
 </body></html>"""
 
     with pdf_path.open("wb") as f:
-        result = pisa.CreatePDF(full_html, dest=f)
+        result = pisa.CreatePDF(full_html, dest=f)  # fait le vrai rendu HTML -> PDF
 
     if result.err:
         raise RuntimeError(f"Erreurs xhtml2pdf : {result.err}")

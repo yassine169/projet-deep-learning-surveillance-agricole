@@ -1,0 +1,20 @@
+name: fusion_simple_optimized
+modalities:
+- county
+- weather
+- ndvi
+encoders:
+  county:
+    emb_dim: 16
+  weather:
+    hidden_dim: 16
+  ndvi:
+    hidden_dim: 16
+fusion:
+  name: concat
+modality_dropout: 0.12339204028363013
+county_unk_dropout: 0.3194850405687489
+lr_encoders: 0.008267030067391714
+lr_fusion: 0.047668255739283454
+weight_decay: 5.446428006687811e-06
+batch_size: 32

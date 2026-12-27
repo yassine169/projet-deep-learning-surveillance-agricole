@@ -53,7 +53,7 @@ seuil codé en dur dans `src/`) :
 | `clean_yield` | Dédoublonnage, filtrage des pseudo-comtés agrégés par NASS ("OTHER (COMBINED) COUNTIES") |
 | `align` | Jointure (`fips`, `year`) rendement/NDVI + jointure météo sur `year` seul, **comptage explicite** des clés perdues |
 | `split` | Découpage train/val/test **par comté** (jamais aléatoire ligne à ligne, jamais par année vu le faible nombre d'années), normalisation train-only |
-| `test` | Exécute toute la suite pytest (32 tests) — le pipeline s'arrête sur tout échec qualité |
+| `test` | Exécute toute la suite pytest (33 tests) — le pipeline s'arrête sur tout échec qualité |
 
 Une seule commande (`make pipeline`, équivalent à `python -m dvc repro`) reconstruit tout le
 pipeline depuis les sources, avec de vrais appels réseau vers trois services externes distincts.
@@ -96,7 +96,7 @@ Détail complet (alternatives écartées, contraintes Windows rencontrées) : `d
 
 ### 2.4 Tests de qualité (le cœur de la Partie A)
 
-32 tests pytest, répartis en 6 fichiers :
+33 tests pytest, répartis en 6 fichiers :
 
 - **Schémas** (Pandera) : types et plages de valeurs par modalité, y compris la longueur du
   code `fips` et la tolérance aux NDVI manquants (couverture nuageuse).
@@ -114,16 +114,28 @@ Détail complet (alternatives écartées, contraintes Windows rencontrées) : `d
 Un test volontairement « cassable » (`tests/test_demo_volontairement_cassable.py`) et un script
 autonome (`scripts/demo_echec_controle.py`) démontrent, pour l'oral, un **échec contrôlé réel**.
 
-### 2.5 Intégration continue et bonus
+### 2.5 Intégration continue
 
 `.github/workflows/ci.yml` installe les dépendances, exécute `ruff`, puis tout le pipeline sur
 un échantillon réduit en mode **simulé** (aucun identifiant NASS/Google exposé en CI — bascule
 automatique documentée dans le code), avec un déclenchement hebdomadaire planifié.
 
-Bonus DataOps implémentés : Docker, rapport de qualité HTML (`reports/quality_report.html`,
-régénéré automatiquement avec figures), détection de dérive (`scripts/detect_drift.py`, test de
-Kolmogorov-Smirnov, utilisé ici pour comparer les distributions train/test), dashboard Streamlit
-(suivi du pipeline **et** ajout interactif de nouvelles données de tout type, pas seulement CSV).
+### 2.6 Bonus DataOps — les 4 bonus valorisés par l'énoncé, tous implémentés et testés
+
+| Bonus | Implémentation | Commande |
+|---|---|---|
+| **Conteneurisation (Docker)** | `Dockerfile` : image Python slim, dépendances figées, pipeline exécutable dans un conteneur isolé (bascule automatiquement en mode simulé, aucun identifiant ni donnée brute copiés dans l'image — corrigé après avoir constaté le contraire, voir §2.2bis) | `make docker-build && make docker-run` |
+| **Rapport de qualité HTML automatique** | `scripts/build_quality_report.py` : régénère `reports/quality_report.html` à chaque exécution, avec figures (distributions, rendement par comté, couverture de l'alignement) | `make quality-report` |
+| **Détection de dérive entre deux versions des données** | `scripts/detect_drift.py` : test de Kolmogorov-Smirnov (variables continues) et écart de proportions (catégorielles), utilisé ici pour comparer train vs test | `make drift` |
+| **Tableau de bord de suivi du pipeline** | `app/dashboard.py` (Streamlit) : métriques en direct, relance des tests depuis l'interface, **et au-delà de ce que demande l'énoncé** : ajout interactif de nouvelles données de **tout type de fichier** (CSV, image, audio, texte), pas seulement CSV, avec déclenchement du pipeline depuis le navigateur | `make dashboard` |
+
+*(L'énoncé ne demandait pas la "exécution planifiée de la collecte" comme bonus séparé — elle est
+cependant déjà couverte par le déclenchement hebdomadaire automatique du workflow CI, §2.5.)*
+
+**Un problème de sécurité réel trouvé en testant le bonus Docker** (§2.2bis) : la première image
+construite copiait par erreur le fichier `.env` (contenant la vraie clé `NASS_KEY`) ainsi que les
+données brutes `data/raw/` à l'intérieur de l'image — corrigé via `.dockerignore`, revérifié par
+reconstruction complète de l'image et confirmation que `.env` n'existe plus dedans.
 
 <div style="page-break-after: always;"></div>
 
@@ -241,20 +253,23 @@ y_hat = Tete_MLP(z)
 L = MSE(y_hat, y) + lambda * L_aux  (L_aux optionnelle, lambda=0 par defaut)
 ```
 
-Un **prototype PyTorch réel** (`src/fusion/fusion_module.py`) implémente cette architecture et
-exécute une vraie passe avant sur un vrai batch de `data/processed/train.csv`, issu du pipeline
-entièrement réel (rendement USDA NASS + météo NASA POWER + NDVI Earth Engine) — forme de sortie
-correcte, aucun NaN, vérifié par 4 tests unitaires (formes, masque de modalité absente, absence
-de NaN, colonnes attendues).
+Un **prototype PyTorch réel** implémentait cette architecture au moment de la Tâche 3 et exécutait
+une vraie passe avant sur un vrai batch de `data/processed/train.csv`, issu du pipeline entièrement
+réel (rendement USDA NASS + météo NASA POWER + NDVI Earth Engine) — forme de sortie correcte,
+aucun NaN, vérifié par 4 tests unitaires (formes, masque de modalité absente, absence de NaN,
+colonnes attendues). **Mise à jour Tâche 4** : ce prototype a depuis été migré et étendu dans
+`src/models/` (`encoders/`, `fusion/film_gmu.py`, `heads/`, assemblés par `multimodal.py` depuis un
+fichier YAML par variante) — voir `docs/rapport/rapport_tache4.pdf` pour l'architecture finale,
+l'entraînement réel et les résultats.
 
-**Baselines prévues pour la Tâche 4** : unimodal comté seul, unimodal météo seule, unimodal NDVI
-seul, fusion simple par concaténation (sans FiLM/GMU), fusion tardive, et Ridge/Random Forest sur
-toutes les variables.
+**Baselines prévues pour la Tâche 4** (réalisé depuis, voir `rapport_tache4.pdf`) : unimodal comté
+seul, unimodal météo seule, unimodal NDVI seul, fusion simple par concaténation (sans FiLM/GMU),
+fusion retenue (FiLM+GMU). Ridge/Random Forest n'ont pas été retenus au profit d'une comparaison
+resserrée sur les architectures neuronales (voir justification dans `rapport_tache4.pdf`, §2).
 
-**Protocole d'évaluation** : RMSE et R² sur le rendement, découpage par comté (jamais aléatoire
-ligne à ligne, jamais par année vu le faible nombre d'années disponibles), ablations prévues
-(retirer le NDVI, retirer la météo, remplacer FiLM/GMU par une concaténation simple, inspecter la
-valeur de la porte `g` par comté).
+**Protocole d'évaluation** (appliqué tel quel en Tâche 4) : RMSE et R² sur le rendement, découpage
+par comté (jamais aléatoire ligne à ligne, jamais par année vu le faible nombre d'années
+disponibles), ablations par masquage de modalité au test, inspection de la porte `g` par comté.
 
 <div style="page-break-after: always;"></div>
 

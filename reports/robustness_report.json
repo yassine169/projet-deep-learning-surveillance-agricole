@@ -1,0 +1,97 @@
+{
+  "baseline_test_rmse": 16.6751,
+  "unimodal_reference_rmse": {
+    "weather": 14.2318,
+    "ndvi": 24.2105,
+    "county": 20.4839
+  },
+  "D1_missing_modality_rates_pct": [
+    0.0,
+    25.0,
+    50.0,
+    100.0
+  ],
+  "D1_rmse_by_modality": {
+    "county": [
+      16.6751,
+      16.6751,
+      16.6751,
+      16.6751
+    ],
+    "weather": [
+      16.6751,
+      18.2132,
+      19.6857,
+      22.007
+    ],
+    "ndvi": [
+      16.6751,
+      16.7722,
+      16.4889,
+      16.4232
+    ]
+  },
+  "D2_noise_levels": [
+    0.0,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "D2_rmse_by_modality_noise": {
+    "weather": [
+      16.6751,
+      16.3933,
+      21.2843,
+      29.8249,
+      38.5439
+    ],
+    "ndvi": [
+      16.6751,
+      16.419,
+      16.8584,
+      17.6128,
+      20.3535
+    ]
+  },
+  "D2_outlier_rates_pct": [
+    0.0,
+    10.0,
+    25.0,
+    50.0
+  ],
+  "D2_rmse_by_modality_outliers": {
+    "weather": [
+      16.6751,
+      25.122,
+      24.0292,
+      45.0198
+    ],
+    "ndvi": [
+      16.6751,
+      19.7622,
+      21.9603,
+      24.776
+    ]
+  },
+  "D3_modality_inconsistency": {
+    "county": {
+      "rmse_with_modality_shuffled": 16.6751,
+      "rmse_degradation_vs_coherent": 0.0,
+      "correlation_preds_vs_coherent_preds": 1.0,
+      "interpretation": "Degradation limitee => le modele ne depend pas fortement de cette modalite seule"
+    },
+    "weather": {
+      "rmse_with_modality_shuffled": 23.2294,
+      "rmse_degradation_vs_coherent": 6.5543,
+      "correlation_preds_vs_coherent_preds": 0.1743,
+      "interpretation": "Forte degradation + faible correlation => le modele SUIT cette modalite melangee"
+    },
+    "ndvi": {
+      "rmse_with_modality_shuffled": 16.1041,
+      "rmse_degradation_vs_coherent": -0.571,
+      "correlation_preds_vs_coherent_preds": 0.8414,
+      "interpretation": "Degradation limitee => le modele ne depend pas fortement de cette modalite seule"
+    }
+  }
+}

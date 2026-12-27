@@ -1,0 +1,22 @@
+{
+  "variant": "unimodal_county",
+  "n_trials": 15,
+  "n_pruned": 2,
+  "best_value_val_rmse": 18.636730194091797,
+  "best_params": {
+    "repr_dim": 32,
+    "lr_encoders": 0.00327242966059094,
+    "lr_fusion": 0.012045290903541863,
+    "weight_decay": 9.444574254983567e-05,
+    "batch_size": 16,
+    "county_unk_dropout": 0.053945713496652226
+  },
+  "param_importances": {
+    "lr_fusion": 0.6231836002739478,
+    "batch_size": 0.13935571853899711,
+    "county_unk_dropout": 0.11862560870587582,
+    "repr_dim": 0.05095371832771367,
+    "lr_encoders": 0.03842842996576503,
+    "weight_decay": 0.029452924187700638
+  }
+}

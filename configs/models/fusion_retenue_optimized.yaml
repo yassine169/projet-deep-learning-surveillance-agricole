@@ -1,0 +1,20 @@
+name: fusion_retenue_optimized
+modalities:
+- county
+- weather
+- ndvi
+encoders:
+  county:
+    emb_dim: 32
+  weather:
+    hidden_dim: 32
+  ndvi:
+    hidden_dim: 32
+fusion:
+  name: film_gmu
+modality_dropout: 0.08526206184364576
+county_unk_dropout: 0.03252579649263976
+lr_encoders: 0.013157287601765641
+lr_fusion: 0.0003458705214751812
+weight_decay: 0.00011400863701127338
+batch_size: 64

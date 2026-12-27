@@ -1,3 +1,10 @@
+"""Chargement de la configuration du projet.
+
+Toutes les etapes du pipeline (ingestion, validation, nettoyage, split...) lisent leurs
+parametres (chemins de fichiers, seuils, annees...) via ce module, jamais ecrits "en dur"
+dans le code. Ca permet de changer une valeur en modifiant uniquement configs/params.yaml.
+"""
+
 from __future__ import annotations
 
 import json
@@ -7,14 +14,19 @@ from typing import Any
 import yaml
 from dotenv import load_dotenv
 
+# Fichier de configuration utilise par defaut si aucun chemin n'est precise.
 DEFAULT_CONFIG_PATH = Path("configs/params.yaml")
 
+# Charge les variables du fichier .env (cles d'API comme NASS_KEY) dans l'environnement,
+# pour que os.environ.get(...) puisse les lire ailleurs dans le projet.
 load_dotenv()
 
 
 def load_params(config_path: str | Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
+    """Lit configs/params.yaml et renvoie son contenu sous forme de dictionnaire Python."""
     config_path = Path(config_path)
     if not config_path.exists():
+        # Erreur explicite plutot qu'un plantage obscur plus loin dans le pipeline.
         raise FileNotFoundError(
             f"Fichier de configuration introuvable : {config_path}. "
             "Lance les commandes depuis la racine du projet."
@@ -25,11 +37,14 @@ def load_params(config_path: str | Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]
 
 
 def get_years(params: dict[str, Any]) -> list[int]:
+    """Renvoie les annees a traiter : un petit echantillon en mode CI (params['sample']),
+    sinon la liste complete (2019-2021) pour une execution normale."""
     years_cfg = params["years"]
     return years_cfg["sample"] if params.get("sample", False) else years_cfg["full"]
 
 
 def resolve_path(params: dict[str, Any], key: str) -> Path:
+    """Raccourci pour recuperer un chemin declare dans params['paths'][key]."""
     return Path(params["paths"][key])
 
 
